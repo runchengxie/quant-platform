@@ -10,7 +10,7 @@ This page documents local test entry points, public CI, and the actual scope of 
 uv sync --locked --all-groups
 ```
 
-The project uses Python 3.12, with dependency versions pinned by `uv.lock`.
+The project supports Python 3.12 and 3.13, with dependency versions pinned by `uv.lock`.
 
 The repository's `research-contracts` package is a local path dependency. If tests still read an older installed copy after changing that package, reinstall it:
 
@@ -33,6 +33,10 @@ uv run --locked --no-default-groups --extra ml --group test pytest -q tests/alph
 ```
 
 CI runs these two installation modes on Python 3.12 and 3.13. The base environment checks that XGBoost, scikit-learn, `pandas-ta`, and their dedicated Numba, llvmlite, and NCCL dependencies are absent, then exercises actual backtesting and result bundles. The machine-learning environment tests model fitting and feature computation. A separate microstructure CI job installs `microstructure` and runs training-metric computation to verify its scikit-learn dependency. The full development environment also runs the complete test suite.
+
+The external-signal source smoke test explicitly prepends `packages/platform/src` to its child process path and still requires the imported package to belong to this checkout. It runs the same source isolation check when the parent test runner uses an editable install or a regular wheel.
+
+Regular-wheel CI uses a separate installed environment and runs `scripts/check_platform_wheel.py` with Python `-I` outside the checkout. It verifies package origins and pinned Engine metadata, then constructs positions from a synthetic external signal and checks the resulting return through the installed compatibility API. Private strategy modules must remain unloaded. The two checks cover source isolation and installed behavior separately.
 
 ## Unified test entry point
 
