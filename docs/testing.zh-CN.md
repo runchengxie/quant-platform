@@ -10,7 +10,7 @@
 uv sync --locked --all-groups
 ```
 
-项目使用 Python 3.12，依赖版本由 `uv.lock` 固定。
+项目支持 Python 3.12 和 3.13，依赖版本由 `uv.lock` 固定。
 
 仓库中的 `research-contracts` 是本地路径依赖。修改这个包后，如果测试仍然读取旧版本，
 重新安装该包：
@@ -35,6 +35,10 @@ uv run --locked --no-default-groups --extra ml --group test pytest -q tests/alph
 ```
 
 CI 在 Python 3.12 和 3.13 上运行这两种安装模式。基础环境会检查 XGBoost、scikit-learn、pandas-ta 及其专用的 Numba、llvmlite、NCCL 依赖均未安装，再验证实际回测和结果包。机器学习环境验证模型拟合与特征计算。微观结构 CI 还会独立安装 `microstructure` 并运行训练指标计算，验证其 scikit-learn 依赖。完整开发环境继续运行全部测试。
+
+外部信号的源码冒烟测试会明确将 `packages/platform/src` 放到子进程搜索路径前面，并继续要求导入包属于当前检出。父进程使用 editable 安装或普通 wheel 时，这条源码隔离检查都应成立。
+
+普通 wheel 的 CI 使用独立安装环境，在源码目录之外通过 Python `-I` 运行 `scripts/check_platform_wheel.py`。脚本检查包来源和固定的 Engine 安装身份，再通过已安装的兼容 API 将合成外部信号转为持仓，核对回测收益。私有策略模块必须保持未加载。两项检查分别覆盖源码隔离和安装后的实际行为。
 
 ## 统一入口
 

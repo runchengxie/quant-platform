@@ -105,7 +105,7 @@ from portfolio_backtester import (
 
 package_root = Path(portfolio_backtester.__file__).resolve().parent
 expected_package_root = (
-    Path(os.environ["PYTHONPATH"]).resolve()
+    Path(os.environ["PLATFORM_SMOKE_SOURCE_ROOT"]).resolve()
     / "packages"
     / "platform"
     / "src"
@@ -160,7 +160,9 @@ if offenders:
     raise SystemExit("loaded forbidden module(s): " + ", ".join(offenders))
 """
     env = os.environ.copy()
-    env["PYTHONPATH"] = str(ROOT)
+    # Force this checkout even when the test runner uses a regular wheel install.
+    env["PYTHONPATH"] = str(ROOT / "packages" / "platform" / "src")
+    env["PLATFORM_SMOKE_SOURCE_ROOT"] = str(ROOT)
     result = subprocess.run(
         [sys.executable, "-c", code],
         check=False,

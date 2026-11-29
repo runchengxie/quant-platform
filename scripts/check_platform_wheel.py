@@ -149,6 +149,63 @@ def _check_provider_aliases(manifest: dict, revision: str) -> None:
     check_provider_metadata(revision, direct_urls)
 
 
+def _check_external_signal() -> None:
+    """Exercise the compatibility API from the installed distribution, without source paths."""
+    import pandas as pd
+
+    import portfolio_backtester as package
+    from portfolio_backtester import (
+        PositionBacktestConfig,
+        StrategySpec,
+        construct_positions_from_strategy,
+        run_position_backtest,
+    )
+
+    expected = Path(
+        str(distribution("quant-platform").locate_file("portfolio_backtester"))
+    ).resolve()
+    assert Path(package.__file__).resolve().parent == expected
+    signals = pd.DataFrame(
+        {
+            "trade_date": pd.to_datetime(
+                ["2026-01-05", "2026-01-05", "2026-01-06", "2026-01-06", "2026-01-07", "2026-01-07"]
+            ),
+            "symbol": ["AAA", "BBB"] * 3,
+            "external_score": [0.9, 0.1] * 3,
+            "close": [10.0, 20.0, 11.0, 19.0, 12.1, 18.0],
+        }
+    )
+    positions = construct_positions_from_strategy(
+        signals,
+        strategy=StrategySpec(
+            name="external-momentum",
+            type="topk_buffered_long_only",
+            score_col="external_score",
+            top_k=1,
+        ),
+        price_col="close",
+        rebalance_dates=[pd.Timestamp("2026-01-05")],
+        shift_days=1,
+    )
+    result = run_position_backtest(
+        positions=positions,
+        pricing=signals[["trade_date", "symbol", "close"]],
+        periods=pd.DataFrame(
+            [{"rebalance_date": "20260105", "entry_date": "20260106", "exit_date": "20260107"}]
+        ),
+        config=PositionBacktestConfig(),
+    )
+    assert result.summary["schema"] == "position_backtest.v1"
+    assert abs(float(result.periods.loc[0, "gross_return"]) - 0.10) < 1e-12
+    assert not any(
+        name == "alpha_research"
+        or name.startswith("alpha_research.")
+        or name == "strategy_pipeline.pipeline"
+        or name.startswith("strategy_pipeline.pipeline.")
+        for name in sys.modules
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--module-map", type=Path, required=True)
@@ -186,6 +243,7 @@ def main() -> None:
             "compute_trade_accounting_frame",
         ):
             assert getattr(public_accounting, name) is getattr(owned_accounting, name)
+    _check_external_signal()
     installed = distribution("quant-platform")
     forbidden = {"torch", "xgboost", "sklearn", "alpha_research.backends.qlib"}
     assert not forbidden & set(sys.modules)
