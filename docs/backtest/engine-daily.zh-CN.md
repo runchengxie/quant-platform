@@ -28,13 +28,13 @@ native、sequenced、position 和 top-k 的既有参数继续可用。日频和�
 登记日实际持仓、公司行为及事件身份、整数数量界限和调用方声明的来源引用／
 SHA256。分配证据须在除权日开盘前已知，日期满足
 `record_date < available_date <= effective_date == ex_date`。该配置仅支持
-原始价格的 `adjusted`／`sequenced` 日级回放。调用方提供实际且合规的分配量；
+原始价格的 `adjusted`／`sequenced` 日级回放。调用方提供实际且合规的分配量。
 Engine 不替调用方选择向下或向上取整，也不推定零股折现。引用和哈希是调用方
 声明，不能证明券商来源已经认证。精确时点、数量与释放规则见
 [已合并提供方契约](https://github.com/runchengxie/quant-backtest-engine/blob/0a14b4116aceae601e417aaa83ad3cb6a3177ac1/docs/product/daily-inputs.zh-CN.md#有来源的整股分配)。
 
 同一固定版本的 SDK 在 `daily-input.v1` 接受可选的 `settings.account_ref`
-及 `tapes.stock_allocations`；线协议数量使用规范的非负十进制整数字符串。
+及 `tapes.stock_allocations`。线协议数量使用规范的非负十进制整数字符串。
 Platform 不增加序列化器或替代校验。未提供分配记录时，继续使用原比例计算和
 公司行为列，旧线协议不添加这两个可选键。`CorporateAction` 与分钟契约均不变。
 下述应收权益、估值和发布限制仍然适用。合成适配测试不认证历史账户、结算规则
