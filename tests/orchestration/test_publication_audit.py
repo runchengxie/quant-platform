@@ -42,7 +42,7 @@ def test_clean_root_metadata_declares_runtime_import_dependencies() -> None:
 
     assert {"numpy", "pandas", "pyarrow", "pyyaml"} <= names
     provider = "https://github.com/runchengxie/quant-backtest-engine.git"
-    revision = "3e0514ee127fbf00ad4f627d72f91349df4a121f"
+    revision = "0a14b4116aceae601e417aaa83ad3cb6a3177ac1"
     expected_vcs = {
         f"quant-backtest-core[minute,cost,scenario,planning,daily] @ git+{provider}@{revision}"
         "#subdirectory=packages/core",

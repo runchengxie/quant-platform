@@ -2,7 +2,7 @@
 
 [English](engine-daily.md)
 
-Platform 0.3.0 使用同一已合并 Engine 提交 `3e0514ee127fbf00ad4f627d72f91349df4a121f` 的 Core 0.3.0 和 SDK 0.3.0。日频金融计算、诊断腿与区间核算、旧交易核算、费用模型及结果类由 Engine 统一维护。Platform 负责目标选择、在原消费边界获取供应方日历、研究统计和结果包发布。
+Platform 0.3.0 使用同一已合并 Engine 提交 `0a14b4116aceae601e417aaa83ad3cb6a3177ac1` 的 Core 0.3.0 和 SDK 0.3.0。日频金融计算、诊断腿与区间核算、旧交易核算、费用模型及结果类由 Engine 统一维护。Platform 负责目标选择、在原消费边界获取供应方日历、研究统计和结果包发布。
 
 ## 旧研究工作流
 
@@ -15,6 +15,33 @@ native、sequenced、position 和 top-k 的既有参数继续可用。日频和�
 `quant_platform.backtest.engine_daily.build_daily_request` 接收已经选定的持仓、价格、显式 `ExecutionCalendar`、研究时钟和 Engine 的 `ExecutionSimConfig`。它转换日期并保留明确指定的列，不获取日历、不构造目标，也不额外加入默认流动性列。`run_daily` 调用 Engine，再添加作用范围明确的研究统计。
 
 `quant_platform.backtest.engine_clocks.to_execution_clocks(value: ResearchClock | Mapping[str, Any]) -> ClockSet` 使用精确的 UTC 纳秒字符串。entry 取已提供资格边界中的较晚时间。研究契约没有提供观测证据时，available/effective/report 保持未知。原 native v1/v2 整数时钟契约不变。
+
+## 可选的有来源整股分配
+
+`build_daily_request` 增加仅限关键字参数 `account_ref: str | None = None`
+和 `stock_allocations: Sequence[StockAllocation] = ()`，直接使用
+`quant_backtest_core.daily.stock_allocations.StockAllocation` 类型。适配器只把
+账户引用和记录元组传给 Engine 的 `DailyReplayRequest`，不舍入权益、不另建
+账本，也不复制来源校验。
+
+账户引用须为非秘密标识，并与每条分配记录一致。Engine 核对合成／回放中的
+登记日实际持仓、公司行为及事件身份、整数数量界限和调用方声明的来源引用／
+SHA256。分配证据须在除权日开盘前已知，日期满足
+`record_date < available_date <= effective_date == ex_date`。该配置仅支持
+原始价格的 `adjusted`／`sequenced` 日级回放。调用方提供实际且合规的分配量。
+Engine 不替调用方选择向下或向上取整，也不推定零股折现。引用和哈希是调用方
+声明，不能证明券商来源已经认证。精确时点、数量与释放规则见
+[已合并提供方契约](https://github.com/runchengxie/quant-backtest-engine/blob/0a14b4116aceae601e417aaa83ad3cb6a3177ac1/docs/product/daily-inputs.zh-CN.md#有来源的整股分配)。
+
+同一固定版本的 SDK 在 `daily-input.v1` 接受可选的 `settings.account_ref`
+及 `tapes.stock_allocations`。线协议数量使用规范的非负十进制整数字符串。
+Platform 不增加序列化器或替代校验。未提供分配记录时，继续使用原比例计算和
+公司行为列，旧线协议不添加这两个可选键。`CorporateAction` 与分钟契约均不变。
+下述应收权益、估值和发布限制仍然适用。合成适配测试不认证历史账户、结算规则
+或策略迁移。
+
+[消费层收据](https://github.com/runchengxie/quant-platform/blob/main/docs/migration/engine-stock-allocation.json) 固定提供方版本并记录合成
+验收范围。历史固定版本环境保持不变。
 
 ## 实际持仓的报价证据
 

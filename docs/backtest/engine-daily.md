@@ -2,7 +2,7 @@
 
 [简体中文](engine-daily.zh-CN.md)
 
-Platform 0.3.0 consumes Core 0.3.0 and SDK 0.3.0 from the same merged Engine revision `3e0514ee127fbf00ad4f627d72f91349df4a121f`. The daily financial owner, diagnostic leg/period accounting, legacy trade accounting, fee models and result classes live in Engine. Platform selects targets, resolves provider calendars at its existing consumer boundary, calculates research statistics and publishes bundles.
+Platform 0.3.0 consumes Core 0.3.0 and SDK 0.3.0 from the same merged Engine revision `0a14b4116aceae601e417aaa83ad3cb6a3177ac1`. The daily financial owner, diagnostic leg/period accounting, legacy trade accounting, fee models and result classes live in Engine. Platform selects targets, resolves provider calendars at its existing consumer boundary, calculates research statistics and publishes bundles.
 
 ## Legacy research workflows
 
@@ -15,6 +15,37 @@ These historical statistics describe historical owner returns. A carried mark ma
 `quant_platform.backtest.engine_daily.build_daily_request` accepts already selected positions, pricing, an explicit `ExecutionCalendar`, research clocks and an owned `ExecutionSimConfig`. It translates dates and exact selectors without fetching calendars, generating targets or adding a default liquidity column. `run_daily` dispatches Engine and adds the separately scoped research statistics.
 
 `quant_platform.backtest.engine_clocks.to_execution_clocks(value: ResearchClock | Mapping[str, Any]) -> ClockSet` uses exact string UTC nanoseconds. Entry is the later supplied eligibility bound. Available/effective/report times remain unknown when the research contract supplies no observation. Original native v1/v2 integer-clock contracts are unchanged.
+
+## Optional sourced integer stock awards
+
+`build_daily_request` accepts keyword-only `account_ref: str | None = None`
+and `stock_allocations: Sequence[StockAllocation] = ()`, using the exact
+`quant_backtest_core.daily.stock_allocations.StockAllocation` type. The adapter
+passes the reference and a tuple of records to Engine's `DailyReplayRequest`;
+it neither rounds entitlements nor implements another ledger or source validator.
+
+Supply a nonsecret account reference matching every award. Engine checks the
+synthetic/replayed record-date holdings, action/event identity, integer quantity
+bounds and the caller-declared source reference/SHA256. Availability must be
+before the ex-date session opens, with
+`record_date < available_date <= effective_date == ex_date`. Only raw-price
+`adjusted`/`sequenced` daily replay supports this profile. The caller supplies
+the actual admissible award; Engine does not select floor versus ceiling or
+infer cash in lieu. A reference/hash is a caller assertion, not authenticated
+broker evidence. See the [merged provider contract](https://github.com/runchengxie/quant-backtest-engine/blob/0a14b4116aceae601e417aaa83ad3cb6a3177ac1/docs/product/daily-inputs.md#sourced-integer-stock-awards)
+for exact timing, quantity and release rules.
+
+The same pinned SDK accepts optional `settings.account_ref` and
+`tapes.stock_allocations` in `daily-input.v1`; wire quantities are canonical
+nonnegative integer decimal strings. Platform adds no serializer or alternate
+validation. Calls without awards retain ratio-based accounting and the original
+action columns; old wire manifests omit both optional keys. CorporateAction and
+minute contracts remain unchanged. The existing receivable, valuation and
+publication limits below still apply. No historical account, settlement rule or
+strategy migration is certified by these synthetic adapter checks.
+
+The [consumer receipt](https://github.com/runchengxie/quant-platform/blob/main/docs/migration/engine-stock-allocation.json) pins the provider
+and records the synthetic scope. Historical pinned environments are untouched.
 
 ## Held-position mark evidence
 
