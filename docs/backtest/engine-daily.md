@@ -44,7 +44,7 @@ minute contracts remain unchanged. The existing receivable, valuation and
 publication limits below still apply. No historical account, settlement rule or
 strategy migration is certified by these synthetic adapter checks.
 
-The [consumer receipt](../migration/engine-stock-allocation.json) pins the provider
+The [consumer receipt](https://github.com/runchengxie/quant-platform/blob/main/docs/migration/engine-stock-allocation.json) pins the provider
 and records the synthetic scope. Historical pinned environments are untouched.
 
 ## Held-position mark evidence

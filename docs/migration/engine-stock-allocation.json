@@ -24,11 +24,18 @@
     "historical_checkpoints": "Retain their original pinned dependency closures."
   },
   "validation": {
-    "locked_all_groups_sync": "passed during merged-provider setup; final candidate rerun pending",
-    "synthetic_adapter_direct_request_wire": "6 passed",
-    "ruff_check_all": "pending",
-    "full_pytest": "pending",
-    "strict_docs_build": "pending",
-    "git_diff_check": "pending"
-  }
+    "locked_all_groups_sync": "passed",
+    "ruff_check_all": "passed",
+    "full_pytest": {
+      "passed": 2520,
+      "skipped": 50,
+      "subtests_passed": 7,
+      "warnings": 8
+    },
+    "synthetic_adapter_direct_request_wire": "6 passed within full suite",
+    "strict_docs_build": "passed; final repository-link check recorded separately",
+    "git_diff_check": "passed"
+  },
+  "validated_platform_revision": "a01e4037fc262873e25b06e63bf869c6d4212da9",
+  "final_metadata_scope": "Receipt status and repository links only; code, dependency lock, CI provider checkouts and tests remain identical to the validated platform revision."
 }

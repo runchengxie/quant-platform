@@ -40,7 +40,7 @@ Platform 不增加序列化器或替代校验。未提供分配记录时，继�
 下述应收权益、估值和发布限制仍然适用。合成适配测试不认证历史账户、结算规则
 或策略迁移。
 
-[消费层收据](../migration/engine-stock-allocation.json) 固定提供方版本并记录合成
+[消费层收据](https://github.com/runchengxie/quant-platform/blob/main/docs/migration/engine-stock-allocation.json) 固定提供方版本并记录合成
 验收范围。历史固定版本环境保持不变。
 
 ## 实际持仓的报价证据
