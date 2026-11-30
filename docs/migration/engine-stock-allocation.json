@@ -1,0 +1,34 @@
+{
+  "schema": "platform-engine-stock-allocation.v1",
+  "provider_repository": "https://github.com/runchengxie/quant-backtest-engine",
+  "provider_revision": "0a14b4116aceae601e417aaa83ad3cb6a3177ac1",
+  "core_revision": "0a14b4116aceae601e417aaa83ad3cb6a3177ac1",
+  "sdk_revision": "0a14b4116aceae601e417aaa83ad3cb6a3177ac1",
+  "provider_pull_request": "https://github.com/runchengxie/quant-backtest-engine/pull/62",
+  "provider_validated_head": "e3e6fe682984e6aa1e46d35825cf33fbe9988fa0",
+  "provider_merged_tree_matches_validated_head": true,
+  "platform_base_revision": "6019ded0a3c862fd9987123b8e6433b7dd507fc6",
+  "dependency_lock_sha256": "64c80c07ad0693c908edddbdddea332be60dec3b5109c66554d15e83e2522d0e",
+  "scope": "Optional account_ref and stock_allocations pass-through from the public daily builder to the exact Engine-owned request; no financial implementation or real account source admission.",
+  "adapter": "quant_platform.backtest.engine_daily.build_daily_request",
+  "synthetic_tests": "tests/test_stock_allocation_adapter.py",
+  "compatibility": {
+    "default_account_ref": null,
+    "default_stock_allocations": [],
+    "old_wire_shape_preserved": true,
+    "shared_corporate_action_changed": false,
+    "minute_contracts_changed": false,
+    "additional_ledger": false,
+    "source_authentication": false,
+    "historical_provider_receipts": "Preserved without rewriting source identities.",
+    "historical_checkpoints": "Retain their original pinned dependency closures."
+  },
+  "validation": {
+    "locked_all_groups_sync": "passed during merged-provider setup; final candidate rerun pending",
+    "synthetic_adapter_direct_request_wire": "6 passed",
+    "ruff_check_all": "pending",
+    "full_pytest": "pending",
+    "strict_docs_build": "pending",
+    "git_diff_check": "pending"
+  }
+}

@@ -20,6 +20,7 @@ from quant_backtest_core.daily.contracts import (
 from quant_backtest_core.daily.execution_sim import ExecutionSimConfig
 from quant_backtest_core.daily.execution_sim.results import ExecutionAdjustedNavResult
 from quant_backtest_core.daily.runner import run_daily as _run_daily
+from quant_backtest_core.daily.stock_allocations import StockAllocation
 from research_contracts import ResearchClock, validate_research_clock
 
 from .engine_clocks import research_clock_nanoseconds, to_execution_clocks
@@ -93,6 +94,8 @@ def build_daily_request(
     corporate_actions: Sequence[Any] = (),
     fee_model: object | None = None,
     currency: str = "CNY",
+    account_ref: str | None = None,
+    stock_allocations: Sequence[StockAllocation] = (),
 ) -> DailyReplayRequest:
     """Translate already selected targets and an explicitly supplied calendar.
 
@@ -162,6 +165,8 @@ def build_daily_request(
         fee_model,
         layout=layout,
         decision_timing=timings,
+        account_ref=account_ref,
+        stock_allocations=tuple(stock_allocations),
     )
 
 
