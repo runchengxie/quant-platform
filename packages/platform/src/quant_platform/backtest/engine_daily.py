@@ -17,6 +17,7 @@ from quant_backtest_core.daily.contracts import (
     DailyReplayRequest,
     ExecutionCalendar,
 )
+from quant_backtest_core.daily.decision_policy import DailyDecisionPolicy
 from quant_backtest_core.daily.execution_sim import ExecutionSimConfig
 from quant_backtest_core.daily.execution_sim.results import ExecutionAdjustedNavResult
 from quant_backtest_core.daily.runner import run_daily as _run_daily
@@ -170,8 +171,19 @@ def build_daily_request(
     )
 
 
-def run_daily(request: DailyReplayRequest, *, trading_days_per_year: int = 252):
-    result = _run_daily(request)
+def run_daily(
+    request: DailyReplayRequest,
+    *,
+    trading_days_per_year: int = 252,
+    decision_policy: DailyDecisionPolicy | None = None,
+    decision_universe: tuple[str, ...] | None = None,
+):
+    if decision_policy is None and decision_universe is None:
+        result = _run_daily(request)
+    else:
+        result = _run_daily(
+            request, decision_policy=decision_policy, decision_universe=decision_universe
+        )
     if isinstance(result, ExecutionAdjustedNavResult):
         return restore_daily_research(result, trading_days_per_year)
     return result

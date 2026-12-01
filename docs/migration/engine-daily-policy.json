@@ -1,0 +1,45 @@
+{
+  "schema": "platform-engine-daily-policy.v1",
+  "provider_repository": "https://github.com/runchengxie/quant-backtest-engine",
+  "provider_revision": "e648875a9f84cb426f7c4a17ec9ef599cc433002",
+  "core_revision": "e648875a9f84cb426f7c4a17ec9ef599cc433002",
+  "sdk_revision": "e648875a9f84cb426f7c4a17ec9ef599cc433002",
+  "provider_pull_request": "https://github.com/runchengxie/quant-backtest-engine/pull/64",
+  "provider_validated_head": "78e6b6ca4bdd411ecdd248440c07d8173190c345",
+  "platform_base_revision": "ec107fffe253d27b0ace3f9442d60c6a48a0e1ba",
+  "dependency_lock_sha256": "038205a0a02b2482c7934a6ef9bd35d0c8fc7a1afc25860498dd1487e3dc6519",
+  "adapter": "quant_platform.backtest.engine_daily.run_daily",
+  "synthetic_tests": "tests/test_daily_policy_adapter.py",
+  "profile": "local-asia-shanghai-regular-prior-close.v1",
+  "scope": "Forward local decision_policy and explicit decision_universe to the sole native financial owner; retain owner evidence and separately scoped research statistics.",
+  "unsupported": [
+    "Per-symbol no-order and quantity-preserving band decisions",
+    "Complete marks/NAV feedback",
+    "Known sellable shares and receivables",
+    "Serialized strategy transport, restoration and external flows"
+  ],
+  "compatibility": {
+    "default_static_call_unchanged": true,
+    "additional_ledger": false,
+    "private_strategy_parameters": false,
+    "historical_provider_receipts": "Preserved at their immutable source identities"
+  },
+  "validation": {
+    "locked_all_groups_sync": "passed",
+    "ruff_check_all": "passed",
+    "ruff_format_all": "passed",
+    "ty_error_on_warning": "passed",
+    "legacy_imports": "passed",
+    "full_pytest": {
+      "passed": 2524,
+      "skipped": 50,
+      "subtests_passed": 7,
+      "warnings": 8
+    },
+    "synthetic_bridge": "4 passed in full suite",
+    "strict_mkdocs": "passed",
+    "git_diff_check": "passed",
+    "first_attempt": "Three documentation punctuation/active-pin-fixture failures corrected; assertions retained."
+  },
+  "provider_merged_tree_matches_validated_head": true
+}

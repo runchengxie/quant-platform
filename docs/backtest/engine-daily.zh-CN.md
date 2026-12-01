@@ -2,7 +2,7 @@
 
 [English](engine-daily.md)
 
-Platform 0.3.0 使用同一已合并 Engine 提交 `0a14b4116aceae601e417aaa83ad3cb6a3177ac1` 的 Core 0.3.0 和 SDK 0.3.0。日频金融计算、诊断腿与区间核算、旧交易核算、费用模型及结果类由 Engine 统一维护。Platform 负责目标选择、在原消费边界获取供应方日历、研究统计和结果包发布。
+Platform 0.3.0 使用同一已合并 Engine 提交 `e648875a9f84cb426f7c4a17ec9ef599cc433002` 的 Core 0.3.0 和 SDK 0.3.0。日频金融计算、诊断腿与区间核算、旧交易核算、费用模型及结果类由 Engine 统一维护。Platform 负责目标选择、在原消费边界获取供应方日历、研究统计和结果包发布。
 
 ## 旧研究工作流
 
@@ -88,3 +88,19 @@ full_view = to_canonical_result(product_result, artifact_root=owned_output_direc
 [消费层迁移契约](../migration/provider-c-consumer.zh-CN.md) 记录实现与验收范围。
 
 选择按声明政策认定估值端点时，参阅[显式停牌估值](suspension-valuation.zh-CN.md)。
+
+## 本地实际持仓决策回调
+
+`run_daily` 的可选 `decision_policy` 与 `decision_universe` 原样转发到已合并的
+Core 提供方。Platform 只保留既有研究统计，不复制持仓、订单或账本实现。
+默认静态调用保持原路径。配置档为 `local-asia-shanghai-regular-prior-close.v1`，
+仅支持上海时区常规交易日的前一交易日 15:00 收盘决策与次交易日执行。
+静态目标行声明固定日程，显式候选集合独立约束可返回的股票。提供方执行所有校验。
+不可变 observation 提供真实正持股、现金与未完成订单，不提供当日或未来报价。
+可卖数量与应收权益仍为未知，首次 observation 是全现金初始化。
+
+回调返回完整目标权重，省略股票等于目标零权重，空映射表示现金目标，并非不下单。
+每次调仓沿用提供方替换未完成订单的政策。逐票保留股数、权重偏差 band 和 no-op 语义
+均不受支持。前一完成交易日的已确认估值与组合 NAV 也只是未来实现的必要条件。
+不能用执行日报价或目标权重替代。此接口不提供状态恢复、外部现金流、JSON/CLI
+策略传输或任何原策略等价复现承诺。
