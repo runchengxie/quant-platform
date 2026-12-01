@@ -2,7 +2,7 @@
 
 [简体中文](engine-daily.zh-CN.md)
 
-Platform 0.3.0 consumes Core 0.3.0 and SDK 0.3.0 from the same merged Engine revision `0a14b4116aceae601e417aaa83ad3cb6a3177ac1`. The daily financial owner, diagnostic leg/period accounting, legacy trade accounting, fee models and result classes live in Engine. Platform selects targets, resolves provider calendars at its existing consumer boundary, calculates research statistics and publishes bundles.
+Platform 0.3.0 consumes Core 0.3.0 and SDK 0.3.0 from the same merged Engine revision `e648875a9f84cb426f7c4a17ec9ef599cc433002`. The daily financial owner, diagnostic leg/period accounting, legacy trade accounting, fee models and result classes live in Engine. Platform selects targets, resolves provider calendars at its existing consumer boundary, calculates research statistics and publishes bundles.
 
 ## Legacy research workflows
 
@@ -98,3 +98,25 @@ When owner daily rows contain unpaid cash or stock receivables, the historical e
 The [consumer migration contract](../migration/provider-c-consumer.md) records the implementation and acceptance scope.
 
 See [explicit suspension valuation](suspension-valuation.md) for opt-in policy-valued endpoints.
+
+## Local actual-holdings decision policies
+
+`run_daily` forwards optional `decision_policy` and `decision_universe` unchanged
+to the merged Core provider. Platform retains its research statistics and does
+not copy holdings, order generation or accounting. Default static calls retain
+the original path. Profile `local-asia-shanghai-regular-prior-close.v1` supports
+only Asia/Shanghai regular-session previous-close decisions at 15:00 with next
+session entry. Static rows declare the fixed schedule; the separate explicit
+universe bounds returned symbols. All admission is delegated to Core.
+The immutable observation supplies actual positive holdings, cash and pending
+orders, without entry-day or future quotes. Sellable shares and receivables
+remain unknown; the first observation represents cash-only initialization.
+
+The policy returns complete target weights: omitted symbols target zero and an
+empty mapping requests cash, rather than no action. Each rebalance retains the
+owner's pending-order replacement policy. Per-symbol quantity preservation,
+weight-deviation bands and no-op decisions are unsupported. Confirmed previous
+completed-session marks and portfolio NAV would be necessary but insufficient
+for those future semantics; entry quotes and target weights cannot substitute.
+There is no restoration, external flow, JSON/CLI policy transport or original
+strategy equivalence claim.
