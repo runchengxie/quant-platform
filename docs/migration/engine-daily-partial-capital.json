@@ -1,0 +1,14 @@
+{
+  "provider_revision": "63923d940622c2a6f4536050e2f8af892570f129",
+  "consumer_base": "92215aac81cec07cae130370693260127a1e0fe3",
+  "scope": [
+    "strict bool retain_daily_positions opt-in",
+    "same-owner partial-capital intent/profile forwarding",
+    "owner result snapshots and strict coverage retained"
+  ],
+  "historical_receipts": "unchanged",
+  "acceptance_tests": [
+    "tests/test_daily_snapshots_adapter.py",
+    "tests/test_daily_partial_capital_adapter.py"
+  ]
+}

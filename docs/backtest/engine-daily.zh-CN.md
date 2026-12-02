@@ -2,7 +2,7 @@
 
 [English](engine-daily.md)
 
-Platform 0.3.0 使用同一已合并 Engine 提交 `dfdb095a3928d9458e4582f5bfa58275c4d13d00` 的 Core 0.3.0 和 SDK 0.3.0。日频金融计算、诊断腿与区间核算、旧交易核算、费用模型及结果类由 Engine 统一维护。Platform 负责目标选择、在原消费边界获取供应方日历、研究统计和结果包发布。
+Platform 0.3.0 使用同一已合并 Engine 提交 `63923d940622c2a6f4536050e2f8af892570f129` 的 Core 0.3.0 和 SDK 0.3.0。日频金融计算、诊断腿与区间核算、旧交易核算、费用模型及结果类由 Engine 统一维护。Platform 负责目标选择、在原消费边界获取供应方日历、研究统计和结果包发布。
 
 ## 旧研究工作流
 
@@ -124,7 +124,7 @@ Core v2 回调返回 `NoRebalance(reason_code)` 或
 Core 校验这些选项，以及保护敞口、剩余买单义务与主动目标的预算。默认情况下，原生计划错误及其
 不可变、未完成账户的行动上下文经 Platform 原样抛出。
 
-详见[提供方契约](https://github.com/runchengxie/quant-backtest-engine/blob/dfdb095a3928d9458e4582f5bfa58275c4d13d00/docs/product/daily-inputs.zh-CN.md)
+详见[提供方契约](https://github.com/runchengxie/quant-backtest-engine/blob/63923d940622c2a6f4536050e2f8af892570f129/docs/product/daily-inputs.zh-CN.md)
 和[接入记录](../migration/engine-daily-intents.json)。选股、估值重建和私有策略解释仍不属于
 此适配层。历史 v1 及提供方记录继续保留原版本。
 
@@ -147,3 +147,8 @@ Core 校验这些选项，以及保护敞口、剩余买单义务与主动目标
 `position_snapshots` 表。参数只接受 Python `bool`，`0` 和 `1` 会被拒绝。
 默认 `False` 不向 owner 传入该参数，静态调用仍仅传 request。Platform 添加研究
 统计时保留 owner 的同一快照对象，不重建持仓、不改变估值覆盖状态，也不补齐缺价。
+
+已合并 provider 同时提供 `PartialCapitalRebalance` 与 `DAILY_PARTIAL_CAPITAL_PROFILE`。
+直接从 Core 导入；Platform 原样转发回调和 profile，不重建 intent 或金融状态。
+当前价格资金分母、排除持仓、挂单拒绝和严格未知收益的边界见
+[部分资金契约](https://github.com/runchengxie/quant-backtest-engine/blob/63923d940622c2a6f4536050e2f8af892570f129/docs/product/partial-capital.zh-CN.md)。
