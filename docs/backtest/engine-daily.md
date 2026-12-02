@@ -2,7 +2,7 @@
 
 [简体中文](engine-daily.zh-CN.md)
 
-Platform 0.3.0 consumes Core 0.3.0 and SDK 0.3.0 from the same merged Engine revision `e648875a9f84cb426f7c4a17ec9ef599cc433002`. The daily financial owner, diagnostic leg/period accounting, legacy trade accounting, fee models and result classes live in Engine. Platform selects targets, resolves provider calendars at its existing consumer boundary, calculates research statistics and publishes bundles.
+Platform 0.3.0 consumes Core 0.3.0 and SDK 0.3.0 from the same merged Engine revision `990326374d720350424d947a4c3506294aa62939`. The daily financial owner, diagnostic leg/period accounting, legacy trade accounting, fee models and result classes live in Engine. Platform selects targets, resolves provider calendars at its existing consumer boundary, calculates research statistics and publishes bundles.
 
 ## Legacy research workflows
 
@@ -120,3 +120,33 @@ completed-session marks and portfolio NAV would be necessary but insufficient
 for those future semantics; entry quotes and target weights cannot substitute.
 There is no restoration, external flow, JSON/CLI policy transport or original
 strategy equivalence claim.
+
+### Explicit v2 intents and owner valuation
+
+Opt in with `decision_profile=DAILY_DECISION_INTENTS_PROFILE`, imported from
+`quant_backtest_core.daily.decision_policy`. Platform forwards this profile and
+`require_completed_valuation` / `allow_initial_cash_bootstrap` directly to Core;
+it adds no target rules or financial state. The v1 limitations above remain v1
+compatibility semantics.
+
+Core v2 callbacks return `NoRebalance(reason_code)` or
+`Rebalance(weights, no_order_symbols=frozenset())`. The first leaves strategy
+orders and target cash alone; the second retains named native pending orders
+while applying full targets to other symbols. Empty rebalance weights liquidate
+unprotected holdings. Native fills, expiry, fees and corporate actions continue.
+Protection preserves order action, not fixed shares that can never change.
+
+The callback's frozen `valuation` describes the previous completed owner's
+session and actual mark basis; initial valuation is `None`. Incomplete confirmation
+leaves NAV unavailable. Current, policy-valued and unknown marks stay distinct;
+date-only execution marks do not become confirmed closes. Set
+`require_completed_valuation=True` to require this evidence before the callback;
+`allow_initial_cash_bootstrap=True` explicitly admits the fresh cash-only start
+without inventing a completed session. Core validates these options and mixed
+protected-exposure/buy-obligation budgets. Native planning errors, including their
+immutable incomplete-action context, propagate unchanged through Platform.
+
+See the [provider contract](https://github.com/runchengxie/quant-backtest-engine/blob/990326374d720350424d947a4c3506294aa62939/docs/product/daily-inputs.md#explicit-local-daily-intents-v2)
+and [adoption receipt](../migration/engine-daily-intents.json). Strategy selection,
+valuation reconstruction and interpretation of private policies remain outside
+this adapter. Historical v1/provider receipts retain their original versions.

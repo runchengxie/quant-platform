@@ -1,0 +1,29 @@
+{
+  "schema": "platform-engine-daily-intents.v1",
+  "provider_repository": "https://github.com/runchengxie/quant-backtest-engine",
+  "provider_revision": "990326374d720350424d947a4c3506294aa62939",
+  "core_revision": "990326374d720350424d947a4c3506294aa62939",
+  "sdk_revision": "990326374d720350424d947a4c3506294aa62939",
+  "provider_pull_request": "https://github.com/runchengxie/quant-backtest-engine/pull/65",
+  "provider_validated_head": "2a2aac08afe7b108e46698020504c0e042cd3fda",
+  "platform_base_revision": "282b67af401cbbf4ab39ba2538ddb354acf7eb9f",
+  "adapter": "quant_platform.backtest.engine_daily.run_daily",
+  "profile": "local-asia-shanghai-regular-prior-close.v2",
+  "forwarded_options": [
+    "decision_profile",
+    "require_completed_valuation",
+    "allow_initial_cash_bootstrap"
+  ],
+  "scope": "Forward neutral local Python intent and valuation options to the sole Core financial owner; retain separately scoped Platform research statistics.",
+  "synthetic_tests": "tests/test_daily_intents_adapter.py",
+  "compatibility": {
+    "default_static_call_unchanged": true,
+    "v1_mapping_preserved": true,
+    "additional_ledger": false,
+    "private_strategy_parameters": false,
+    "historical_receipts": "engine-daily-policy.json and earlier provider receipts preserved unchanged"
+  },
+  "validation_status": "Recorded against final source and dependency identities in delivery evidence; not inherited from prior CI",
+  "dependency_lock_sha256": "b60e38787b4bcc3375fc88d3db911221152139c86c8593fba9ffd7eb9b6a8f9f",
+  "provider_merged_tree_matches_validated_head": true
+}
