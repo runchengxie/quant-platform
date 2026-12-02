@@ -1,0 +1,31 @@
+{
+  "schema": "platform-engine-daily-planning-skip.v1",
+  "provider_repository": "https://github.com/runchengxie/quant-backtest-engine",
+  "provider_revision": "dfdb095a3928d9458e4582f5bfa58275c4d13d00",
+  "core_revision": "dfdb095a3928d9458e4582f5bfa58275c4d13d00",
+  "sdk_revision": "dfdb095a3928d9458e4582f5bfa58275c4d13d00",
+  "provider_pull_request": "https://github.com/runchengxie/quant-backtest-engine/pull/68",
+  "provider_validated_head": "0bbfbdc70294d56d209d30efa06069db70cb4acc",
+  "platform_base_revision": "c129ba5eaad7f48e05e8f751086b4f104d2bdf74",
+  "adapter": "quant_platform.backtest.engine_daily.run_daily",
+  "runtime_option": {
+    "name": "planning_failure_policy",
+    "default": "raise",
+    "opt_in": "skip_rebalance",
+    "profile": "local-asia-shanghai-regular-prior-close.v2",
+    "mode": "adjusted",
+    "forward_only_when_nondefault": true
+  },
+  "audit": "Core summary.planning_failures retained unchanged; proposed decisions remain separate",
+  "compatibility": {
+    "default_static_kwargs_unchanged": true,
+    "default_raise_preserved": true,
+    "additional_ledger": false,
+    "valuation_reconstruction": false,
+    "request_fingerprint_changed": false,
+    "historical_receipts_preserved": true
+  },
+  "synthetic_tests": "tests/test_daily_intents_adapter.py",
+  "dependency_lock_sha256": "695688619740f88be995df755b973390556e99cab8e92093007fe9c839642f86",
+  "validation_status": "requires exact source, installed provider and full consumer checks; not inherited from prior CI"
+}

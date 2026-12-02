@@ -105,3 +105,58 @@ def test_native_protected_budget_rejection_context_propagates_unchanged():
 def test_false_like_nonbool_option_still_reaches_strict_owner_validation():
     with pytest.raises(ValueError, match="flags must be bool"):
         run_daily(request(), require_completed_valuation=0)
+
+
+def test_entry_planning_skip_retains_owner_audit_unknown_coverage_and_tables():
+    r = request()
+    pricing = r.pricing.copy()
+    pricing.loc[pricing.trade_date.eq(DAYS[2]) & pricing.symbol.eq("A"), "close"] = float("nan")
+    r = replace(r, pricing=pricing)
+    actions = [Rebalance({"A": 0.5}), Rebalance({"B": 0.5}), NoRebalance("hold")]
+    result = run(actions, r, planning_failure_policy="skip_rebalance")
+    native_actions = iter(actions)
+    native = owner_run_daily(
+        r,
+        decision_policy=lambda _: next(native_actions),
+        decision_universe=("A", "B"),
+        decision_profile=DAILY_DECISION_INTENTS_PROFILE,
+        planning_failure_policy="skip_rebalance",
+    )
+    assert result.fills.symbol.tolist() == ["A"]
+    assert result.summary["planning_failures"] == native.summary["planning_failures"]
+    assert result.summary["planning_failures"]["skipped_rebalance_count"] == 1
+    assert result.summary["planning_failures"]["records"][0]["reason_code"] == (
+        "incomplete_entry_valuation"
+    )
+    assert result.summary["execution_summary"]["valuation_complete"] is False
+    assert result.valuation_marks.endpoint_complete.tolist() == [True, False, True]
+    for field in (
+        "daily",
+        "orders",
+        "fills",
+        "valuation_marks",
+        "symbol_attribution",
+        "daily_attribution",
+    ):
+        pd.testing.assert_frame_equal(getattr(result, field), getattr(native, field))
+
+
+def test_default_planning_policy_keeps_static_owner_call_without_extra_kwargs(monkeypatch):
+    from quant_platform.backtest import engine_daily
+
+    r = request()
+    sentinel = object()
+
+    def old_static_owner(received):
+        assert received is r
+        return sentinel
+
+    monkeypatch.setattr(engine_daily, "_run_daily", old_static_owner)
+    assert run_daily(r) is sentinel
+    assert run_daily(r, planning_failure_policy="raise") is sentinel
+
+
+@pytest.mark.parametrize("value", [None, "continue", "skip_rebalance"])
+def test_planning_policy_without_native_v2_reaches_owner_rejection(value):
+    with pytest.raises(ValueError, match="planning_failure_policy"):
+        run_daily(request(), planning_failure_policy=value)

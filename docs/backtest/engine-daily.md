@@ -2,7 +2,7 @@
 
 [简体中文](engine-daily.zh-CN.md)
 
-Platform 0.3.0 consumes Core 0.3.0 and SDK 0.3.0 from the same merged Engine revision `990326374d720350424d947a4c3506294aa62939`. The daily financial owner, diagnostic leg/period accounting, legacy trade accounting, fee models and result classes live in Engine. Platform selects targets, resolves provider calendars at its existing consumer boundary, calculates research statistics and publishes bundles.
+Platform 0.3.0 consumes Core 0.3.0 and SDK 0.3.0 from the same merged Engine revision `dfdb095a3928d9458e4582f5bfa58275c4d13d00`. The daily financial owner, diagnostic leg/period accounting, legacy trade accounting, fee models and result classes live in Engine. Platform selects targets, resolves provider calendars at its existing consumer boundary, calculates research statistics and publishes bundles.
 
 ## Legacy research workflows
 
@@ -143,10 +143,27 @@ date-only execution marks do not become confirmed closes. Set
 `require_completed_valuation=True` to require this evidence before the callback;
 `allow_initial_cash_bootstrap=True` explicitly admits the fresh cash-only start
 without inventing a completed session. Core validates these options and mixed
-protected-exposure/buy-obligation budgets. Native planning errors, including their
+protected-exposure/buy-obligation budgets. By default, native planning errors, including their
 immutable incomplete-action context, propagate unchanged through Platform.
 
-See the [provider contract](https://github.com/runchengxie/quant-backtest-engine/blob/990326374d720350424d947a4c3506294aa62939/docs/product/daily-inputs.md#explicit-local-daily-intents-v2)
+See the [provider contract](https://github.com/runchengxie/quant-backtest-engine/blob/dfdb095a3928d9458e4582f5bfa58275c4d13d00/docs/product/daily-inputs.md#explicit-local-daily-intents-v2)
 and [adoption receipt](../migration/engine-daily-intents.json). Strategy selection,
 valuation reconstruction and interpretation of private policies remain outside
 this adapter. Historical v1/provider receipts retain their original versions.
+
+### Opt-in entry-planning skips
+
+For adjusted native v2 replay, `planning_failure_policy="skip_rebalance"` forwards
+an explicit runtime choice to Core. The default is `"raise"`; default static calls
+still pass no additional owner kwargs. Core rejects invalid values and incompatible
+profiles before processing the account.
+
+Only Core's three declared valuation/protected-budget planning guards can skip a
+new rebalance. The same owner ledger continues natural pending orders, original
+deadlines, fees, T+1 and corporate actions; native entry actions are not rolled back.
+Platform preserves `summary["planning_failures"]` (actual outcome, reason, entry
+date and continuation flags) separately from the proposed prior-session decision
+journal. It neither catches arbitrary financial errors nor reconstructs an account.
+Missing marks and unknown interval returns retain Core's strict coverage. Legacy
+Platform research `stats` remain separately scoped and do not certify complete
+economic returns. See the [planning-skip adoption](../migration/engine-daily-planning-skip.json).

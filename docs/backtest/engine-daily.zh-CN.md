@@ -2,7 +2,7 @@
 
 [English](engine-daily.md)
 
-Platform 0.3.0 使用同一已合并 Engine 提交 `990326374d720350424d947a4c3506294aa62939` 的 Core 0.3.0 和 SDK 0.3.0。日频金融计算、诊断腿与区间核算、旧交易核算、费用模型及结果类由 Engine 统一维护。Platform 负责目标选择、在原消费边界获取供应方日历、研究统计和结果包发布。
+Platform 0.3.0 使用同一已合并 Engine 提交 `dfdb095a3928d9458e4582f5bfa58275c4d13d00` 的 Core 0.3.0 和 SDK 0.3.0。日频金融计算、诊断腿与区间核算、旧交易核算、费用模型及结果类由 Engine 统一维护。Platform 负责目标选择、在原消费边界获取供应方日历、研究统计和结果包发布。
 
 ## 旧研究工作流
 
@@ -121,9 +121,22 @@ Core v2 回调返回 `NoRebalance(reason_code)` 或
 `None`，确认依据不足时 NAV 不可用。当前、策略估值及未知行情保持区分，只有日期的
 执行价不会变成已确认收盘价。`require_completed_valuation=True` 要求在回调前具备
 该证据。`allow_initial_cash_bootstrap=True` 显式放行全新现金账户，不虚构完成交易日。
-Core 校验这些选项，以及保护敞口、剩余买单义务与主动目标的预算。原生计划错误及其
+Core 校验这些选项，以及保护敞口、剩余买单义务与主动目标的预算。默认情况下，原生计划错误及其
 不可变、未完成账户的行动上下文经 Platform 原样抛出。
 
-详见[提供方契约](https://github.com/runchengxie/quant-backtest-engine/blob/990326374d720350424d947a4c3506294aa62939/docs/product/daily-inputs.zh-CN.md)
+详见[提供方契约](https://github.com/runchengxie/quant-backtest-engine/blob/dfdb095a3928d9458e4582f5bfa58275c4d13d00/docs/product/daily-inputs.zh-CN.md)
 和[接入记录](../migration/engine-daily-intents.json)。选股、估值重建和私有策略解释仍不属于
 此适配层。历史 v1 及提供方记录继续保留原版本。
+
+### 显式跳过执行日计划
+
+对于 adjusted 原生 v2 回放，`planning_failure_policy="skip_rebalance"` 将明确的运行时
+选择交给 Core。默认值仍为 `"raise"`，默认静态调用不新增所有者关键字参数。非法值和
+不兼容配置档由 Core 在账户处理前拒绝。
+
+只有 Core 声明的三类估值或保护预算门禁可以跳过本次新调仓。同一所有者账本继续自然
+挂单、原始期限、费用、T+1 和公司行动，原生执行日行动不回滚。Platform 保留
+`summary["planning_failures"]` 中的实际结果、原因、执行日期及继续标志，与前一交易日
+提出的决策日志分开。不捕获任意财务错误，也不重建账户。缺失行情和未知区间收益继续
+遵循 Core 的严格覆盖规则。旧 Platform 研究 `stats` 仍有独立口径，不认证经济收益完整。
+详见[计划跳过接入记录](../migration/engine-daily-planning-skip.json)。
