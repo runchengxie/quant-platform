@@ -2,7 +2,7 @@
 
 [简体中文](engine-daily.zh-CN.md)
 
-Platform 0.3.0 consumes Core 0.3.0 and SDK 0.3.0 from the same merged Engine revision `dfdb095a3928d9458e4582f5bfa58275c4d13d00`. The daily financial owner, diagnostic leg/period accounting, legacy trade accounting, fee models and result classes live in Engine. Platform selects targets, resolves provider calendars at its existing consumer boundary, calculates research statistics and publishes bundles.
+Platform 0.3.0 consumes Core 0.3.0 and SDK 0.3.0 from the same merged Engine revision `63923d940622c2a6f4536050e2f8af892570f129`. The daily financial owner, diagnostic leg/period accounting, legacy trade accounting, fee models and result classes live in Engine. Platform selects targets, resolves provider calendars at its existing consumer boundary, calculates research statistics and publishes bundles.
 
 ## Legacy research workflows
 
@@ -146,7 +146,7 @@ without inventing a completed session. Core validates these options and mixed
 protected-exposure/buy-obligation budgets. By default, native planning errors, including their
 immutable incomplete-action context, propagate unchanged through Platform.
 
-See the [provider contract](https://github.com/runchengxie/quant-backtest-engine/blob/dfdb095a3928d9458e4582f5bfa58275c4d13d00/docs/product/daily-inputs.md#explicit-local-daily-intents-v2)
+See the [provider contract](https://github.com/runchengxie/quant-backtest-engine/blob/63923d940622c2a6f4536050e2f8af892570f129/docs/product/daily-inputs.md#explicit-local-daily-intents-v2)
 and [adoption receipt](../migration/engine-daily-intents.json). Strategy selection,
 valuation reconstruction and interpretation of private policies remain outside
 this adapter. Historical v1/provider receipts retain their original versions.
@@ -167,3 +167,17 @@ journal. It neither catches arbitrary financial errors nor reconstructs an accou
 Missing marks and unknown interval returns retain Core's strict coverage. Legacy
 Platform research `stats` remain separately scoped and do not certify complete
 economic returns. See the [planning-skip adoption](../migration/engine-daily-planning-skip.json).
+
+### Optional daily position snapshots
+
+`run_daily(request, retain_daily_positions=True)` asks Core to retain its adjusted-mode
+`position_snapshots` table. The flag accepts only Python `bool`; `0` and `1` are rejected.
+The default `False` omits the owner keyword and retains the original request-only static
+call. Platform preserves the owner snapshot object while adding research statistics;
+it does not reconstruct positions, change valuation coverage or fill missing prices.
+
+The merged provider also supplies `PartialCapitalRebalance` and
+`DAILY_PARTIAL_CAPITAL_PROFILE`. Import them directly from Core; Platform forwards
+the callback/profile without reconstructing intents or financial state. See the
+[partial-capital contract](https://github.com/runchengxie/quant-backtest-engine/blob/63923d940622c2a6f4536050e2f8af892570f129/docs/product/partial-capital.md)
+for current-only capital, exclusions, pending-order rejection and strict unknown returns.
