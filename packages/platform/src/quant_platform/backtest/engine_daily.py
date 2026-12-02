@@ -196,6 +196,11 @@ def run_daily(
     ):
         result = _run_daily(request)
     else:
+        runtime_options: dict[str, Any] = {}
+        if retain_daily_positions:
+            runtime_options["retain_daily_positions"] = True
+        if planning_failure_policy != "raise":
+            runtime_options["planning_failure_policy"] = planning_failure_policy
         result = _run_daily(
             request,
             decision_policy=decision_policy,
@@ -203,12 +208,7 @@ def run_daily(
             decision_profile=decision_profile,
             require_completed_valuation=require_completed_valuation,
             allow_initial_cash_bootstrap=allow_initial_cash_bootstrap,
-            **({"retain_daily_positions": True} if retain_daily_positions else {}),
-            **(
-                {"planning_failure_policy": planning_failure_policy}
-                if planning_failure_policy != "raise"
-                else {}
-            ),
+            **runtime_options,
         )
     if isinstance(result, ExecutionAdjustedNavResult):
         return restore_daily_research(result, trading_days_per_year)
