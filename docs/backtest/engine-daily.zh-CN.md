@@ -140,3 +140,10 @@ Core 校验这些选项，以及保护敞口、剩余买单义务与主动目标
 提出的决策日志分开。不捕获任意财务错误，也不重建账户。缺失行情和未知区间收益继续
 遵循 Core 的严格覆盖规则。旧 Platform 研究 `stats` 仍有独立口径，不认证经济收益完整。
 详见[计划跳过接入记录](../migration/engine-daily-planning-skip.json)。
+
+### 可选每日持仓快照
+
+`run_daily(request, retain_daily_positions=True)` 请求 Core 保留 adjusted 模式的
+`position_snapshots` 表。参数只接受 Python `bool`，`0` 和 `1` 会被拒绝。
+默认 `False` 不向 owner 传入该参数，静态调用仍仅传 request。Platform 添加研究
+统计时保留 owner 的同一快照对象，不重建持仓、不改变估值覆盖状态，也不补齐缺价。

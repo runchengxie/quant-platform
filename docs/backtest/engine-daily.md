@@ -167,3 +167,11 @@ journal. It neither catches arbitrary financial errors nor reconstructs an accou
 Missing marks and unknown interval returns retain Core's strict coverage. Legacy
 Platform research `stats` remain separately scoped and do not certify complete
 economic returns. See the [planning-skip adoption](../migration/engine-daily-planning-skip.json).
+
+### Optional daily position snapshots
+
+`run_daily(request, retain_daily_positions=True)` asks Core to retain its adjusted-mode
+`position_snapshots` table. The flag accepts only Python `bool`; `0` and `1` are rejected.
+The default `False` omits the owner keyword and retains the original request-only static
+call. Platform preserves the owner snapshot object while adding research statistics;
+it does not reconstruct positions, change valuation coverage or fill missing prices.
