@@ -180,6 +180,7 @@ def run_daily(
     decision_profile: str = DAILY_DECISION_PROFILE,
     require_completed_valuation: bool = False,
     allow_initial_cash_bootstrap: bool = False,
+    planning_failure_policy: str = "raise",
 ):
     if (
         decision_policy is None
@@ -187,6 +188,7 @@ def run_daily(
         and decision_profile == DAILY_DECISION_PROFILE
         and require_completed_valuation is False
         and allow_initial_cash_bootstrap is False
+        and planning_failure_policy == "raise"
     ):
         result = _run_daily(request)
     else:
@@ -197,6 +199,11 @@ def run_daily(
             decision_profile=decision_profile,
             require_completed_valuation=require_completed_valuation,
             allow_initial_cash_bootstrap=allow_initial_cash_bootstrap,
+            **(
+                {"planning_failure_policy": planning_failure_policy}
+                if planning_failure_policy != "raise"
+                else {}
+            ),
         )
     if isinstance(result, ExecutionAdjustedNavResult):
         return restore_daily_research(result, trading_days_per_year)
