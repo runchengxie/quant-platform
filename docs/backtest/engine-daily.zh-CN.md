@@ -149,6 +149,6 @@ Core 校验这些选项，以及保护敞口、剩余买单义务与主动目标
 统计时保留 owner 的同一快照对象，不重建持仓、不改变估值覆盖状态，也不补齐缺价。
 
 已合并 provider 同时提供 `PartialCapitalRebalance` 与 `DAILY_PARTIAL_CAPITAL_PROFILE`。
-直接从 Core 导入；Platform 原样转发回调和 profile，不重建 intent 或金融状态。
+直接从 Core 导入。Platform 原样转发回调和 profile，不重建 intent 或金融状态。
 当前价格资金分母、排除持仓、挂单拒绝和严格未知收益的边界见
 [部分资金契约](https://github.com/runchengxie/quant-backtest-engine/blob/63923d940622c2a6f4536050e2f8af892570f129/docs/product/partial-capital.zh-CN.md)。
