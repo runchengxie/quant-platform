@@ -17,7 +17,7 @@ from quant_backtest_core.daily.contracts import (
     DailyReplayRequest,
     ExecutionCalendar,
 )
-from quant_backtest_core.daily.decision_policy import DailyDecisionPolicy
+from quant_backtest_core.daily.decision_policy import DAILY_DECISION_PROFILE, DailyDecisionPolicy
 from quant_backtest_core.daily.execution_sim import ExecutionSimConfig
 from quant_backtest_core.daily.execution_sim.results import ExecutionAdjustedNavResult
 from quant_backtest_core.daily.runner import run_daily as _run_daily
@@ -177,12 +177,26 @@ def run_daily(
     trading_days_per_year: int = 252,
     decision_policy: DailyDecisionPolicy | None = None,
     decision_universe: tuple[str, ...] | None = None,
+    decision_profile: str = DAILY_DECISION_PROFILE,
+    require_completed_valuation: bool = False,
+    allow_initial_cash_bootstrap: bool = False,
 ):
-    if decision_policy is None and decision_universe is None:
+    if (
+        decision_policy is None
+        and decision_universe is None
+        and decision_profile == DAILY_DECISION_PROFILE
+        and require_completed_valuation is False
+        and allow_initial_cash_bootstrap is False
+    ):
         result = _run_daily(request)
     else:
         result = _run_daily(
-            request, decision_policy=decision_policy, decision_universe=decision_universe
+            request,
+            decision_policy=decision_policy,
+            decision_universe=decision_universe,
+            decision_profile=decision_profile,
+            require_completed_valuation=require_completed_valuation,
+            allow_initial_cash_bootstrap=allow_initial_cash_bootstrap,
         )
     if isinstance(result, ExecutionAdjustedNavResult):
         return restore_daily_research(result, trading_days_per_year)

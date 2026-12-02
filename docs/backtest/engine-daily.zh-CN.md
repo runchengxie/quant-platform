@@ -2,7 +2,7 @@
 
 [English](engine-daily.md)
 
-Platform 0.3.0 使用同一已合并 Engine 提交 `e648875a9f84cb426f7c4a17ec9ef599cc433002` 的 Core 0.3.0 和 SDK 0.3.0。日频金融计算、诊断腿与区间核算、旧交易核算、费用模型及结果类由 Engine 统一维护。Platform 负责目标选择、在原消费边界获取供应方日历、研究统计和结果包发布。
+Platform 0.3.0 使用同一已合并 Engine 提交 `990326374d720350424d947a4c3506294aa62939` 的 Core 0.3.0 和 SDK 0.3.0。日频金融计算、诊断腿与区间核算、旧交易核算、费用模型及结果类由 Engine 统一维护。Platform 负责目标选择、在原消费边界获取供应方日历、研究统计和结果包发布。
 
 ## 旧研究工作流
 
@@ -104,3 +104,26 @@ Core 提供方。Platform 只保留既有研究统计，不复制持仓、订单
 均不受支持。前一完成交易日的已确认估值与组合 NAV 也只是未来实现的必要条件。
 不能用执行日报价或目标权重替代。此接口不提供状态恢复、外部现金流、JSON/CLI
 策略传输或任何原策略等价复现承诺。
+
+### 显式 v2 决策与所有者估值
+
+设置 `decision_profile=DAILY_DECISION_INTENTS_PROFILE` 显式选择 v2。常量从
+`quant_backtest_core.daily.decision_policy` 导入。Platform 将该配置档及
+`require_completed_valuation`、`allow_initial_cash_bootstrap` 直接交给 Core，
+不添加目标规则或财务状态。上节的 v1 限制仍属于原有兼容语义。
+
+Core v2 回调返回 `NoRebalance(reason_code)` 或
+`Rebalance(weights, no_order_symbols=frozenset())`。前者不改策略订单和目标现金。
+后者保留指定证券的原生挂单，并对其他证券应用完整目标。空权重清理未保护持仓。
+原生成交、到期、费用和公司行动继续执行。保护的是订单动作，不代表股数永远不变。
+
+回调中不可变的 `valuation` 描述所有者上一完成交易日及实际估值口径。首次估值为
+`None`，确认依据不足时 NAV 不可用。当前、策略估值及未知行情保持区分，只有日期的
+执行价不会变成已确认收盘价。`require_completed_valuation=True` 要求在回调前具备
+该证据。`allow_initial_cash_bootstrap=True` 显式放行全新现金账户，不虚构完成交易日。
+Core 校验这些选项，以及保护敞口、剩余买单义务与主动目标的预算。原生计划错误及其
+不可变、未完成账户的行动上下文经 Platform 原样抛出。
+
+详见[提供方契约](https://github.com/runchengxie/quant-backtest-engine/blob/990326374d720350424d947a4c3506294aa62939/docs/product/daily-inputs.zh-CN.md)
+和[接入记录](../migration/engine-daily-intents.json)。选股、估值重建和私有策略解释仍不属于
+此适配层。历史 v1 及提供方记录继续保留原版本。
