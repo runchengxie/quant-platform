@@ -291,7 +291,13 @@ def _comparability(
     candidate_config: dict[str, Any],
     keys: tuple[str, ...],
 ) -> tuple[bool, list[str]]:
+    # Symmetric absence of optional fields is valid only when both run
+    # configurations actually exist. Missing artifacts are not evidence of parity.
     mismatches: list[str] = []
+    if not baseline_config:
+        mismatches.append("baseline_config_missing")
+    if not candidate_config:
+        mismatches.append("candidate_config_missing")
     for key in keys:
         left = _get_nested(baseline_config, key)
         right = _get_nested(candidate_config, key)

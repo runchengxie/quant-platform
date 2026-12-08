@@ -1,5 +1,6 @@
 import json
 
+import pytest
 import yaml
 from alpha_research import promotion_gate
 
@@ -683,3 +684,43 @@ def test_promotion_gate_dsr_threshold_failures(tmp_path):
     assert record["promotion_status"] == "rejected"
     assert "insufficient_dsr_trial_count" in record["hard_failures"]
     assert "min_dsr" in record["soft_failures"]
+
+
+def test_comparability_requires_materialized_configs():
+    compare = promotion_gate._comparability
+    assert compare({}, {}, ()) == (
+        False, ["baseline_config_missing", "candidate_config_missing"]
+    )
+    assert compare({}, {"market": "test"}, ()) == (False, ["baseline_config_missing"])
+    assert compare({"market": "test"}, {}, ()) == (False, ["candidate_config_missing"])
+    assert compare({"market": "test"}, {"market": "test"}, ("optional",)) == (True, [])
+    assert compare({"market": "test"}, {"market": "other"}, ("market",)) == (False, ["market"])
+    assert compare({"market": "test"}, {"other": 1}, ("market",)) == (False, ["market"])
+
+
+@pytest.mark.parametrize("config_text", ["{}", "", "null", "[]", "unrelated-scalar"])
+def test_missing_run_configs_cannot_be_promotable(tmp_path, config_text):
+    baseline = tmp_path / "baseline"
+    candidate = tmp_path / "candidate"
+    _write_run(baseline, _summary())
+    _write_run(candidate, _summary(sharpe=1.2))
+    (baseline / "config.used.yml").unlink()
+    (candidate / "config.used.yml").write_text(config_text)
+    record = promotion_gate.build_promotion_record(
+        promotion_gate.load_promotion_gate_config({
+            "baseline_run": str(baseline), "candidate_run": str(candidate),
+            "comparability_keys": ["label.horizon_days"],
+        })
+    )
+    assert record["promotion_status"] == "non-comparable"
+    assert record["comparability_mismatches"] == [
+        "baseline_config_missing", "candidate_config_missing"
+    ]
+
+
+def test_comparability_preserves_optional_nulls():
+    assert promotion_gate._comparability(
+        {"market": "test", "optional": None},
+        {"market": "test"},
+        ("market", "optional"),
+    ) == (True, [])
