@@ -4,7 +4,7 @@ Use `ticknet.eventstream.snapshot_daily.aggregate_snapshot_daily_ofi` for opt-in
 strategy-neutral daily statistics; the legacy `aggregate_day` is unchanged.
 
 Supply one instrument/day, strictly increasing integer milliseconds and ordered
-nonoverlapping half-open session intervals in the **same declared time origin**.
+nonoverlapping half-open session intervals in the same declared time origin.
 The reducer cannot detect mislabeled units or origin; consumers must record them.
 `max_gap_ms` is required and positive. Session changes, gaps strictly greater
 than the threshold and boolean `reset` markers start segments. Invalid rows fail,
