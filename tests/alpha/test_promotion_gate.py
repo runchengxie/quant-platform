@@ -688,9 +688,7 @@ def test_promotion_gate_dsr_threshold_failures(tmp_path):
 
 def test_comparability_requires_materialized_configs():
     compare = promotion_gate._comparability
-    assert compare({}, {}, ()) == (
-        False, ["baseline_config_missing", "candidate_config_missing"]
-    )
+    assert compare({}, {}, ()) == (False, ["baseline_config_missing", "candidate_config_missing"])
     assert compare({}, {"market": "test"}, ()) == (False, ["baseline_config_missing"])
     assert compare({"market": "test"}, {}, ()) == (False, ["candidate_config_missing"])
     assert compare({"market": "test"}, {"market": "test"}, ("optional",)) == (True, [])
@@ -707,14 +705,18 @@ def test_missing_run_configs_cannot_be_promotable(tmp_path, config_text):
     (baseline / "config.used.yml").unlink()
     (candidate / "config.used.yml").write_text(config_text)
     record = promotion_gate.build_promotion_record(
-        promotion_gate.load_promotion_gate_config({
-            "baseline_run": str(baseline), "candidate_run": str(candidate),
-            "comparability_keys": ["label.horizon_days"],
-        })
+        promotion_gate.load_promotion_gate_config(
+            {
+                "baseline_run": str(baseline),
+                "candidate_run": str(candidate),
+                "comparability_keys": ["label.horizon_days"],
+            }
+        )
     )
     assert record["promotion_status"] == "non-comparable"
     assert record["comparability_mismatches"] == [
-        "baseline_config_missing", "candidate_config_missing"
+        "baseline_config_missing",
+        "candidate_config_missing",
     ]
 
 
