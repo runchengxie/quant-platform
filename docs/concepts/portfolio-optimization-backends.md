@@ -32,3 +32,25 @@
 ## 新增后端
 
 新增适配器应遵守统一请求与结果契约，记录求解器及版本，通过固定场景测试，返回经过校验的权重和诊断信息。可选依赖缺失时，原生后端仍须可用。目前本模块没有注册第三方组合优化适配器。
+
+## 受约束调仓
+
+小规模、单期、只做多研究可以使用 `quant_platform.portfolio.constrained_rebalance`。
+调用 `RebalanceRequest(assets, covariance, risk_aversion)` 时，资产表取实际持仓、候选资产和基准成分的并集。
+协方差矩阵的两个轴和所有输入均按相同资产顺序排列。以下各列都用小数表示。
+
+- `current` 包含未卖出的旧持仓，合计可以小于 1。`benchmark` 合计为 1。
+- `alpha` 是与协方差同期的预期收益。纯风险研究可设为零。
+- `lower`、`upper` 限定最终权重。可将基准权重加允许偏离后的区间与原区间取交集。
+- `buy_limit`、`sell_limit` 以期初净资产比例限制买卖量。停牌时两者设为零。调出资产禁止买入，卖出量受可卖库存限制。
+- `buy_cost`、`sell_cost` 是每单位成交金额对应的非负费率。
+
+`optimize_rebalance(request)` 最大化预期收益扣除线性交易成本、单位交易惩罚 `turnover_penalty`
+和风险惩罚后的值。风险惩罚为风险厌恶系数乘以方差的一半，`active_risk=True` 时使用相对基准的方差。
+`gross_trade_limit` 限制买卖合计，不除以二。`tracking_error_limit` 与协方差使用相同期限。
+行业和风格相对偏离限制通过资产×因子的 `exposures` 和以因子为索引、含 lower 和 upper 列的 `active_bounds` 设置。
+
+先用线性规划检查可行性，再用 SLSQP 优化。输入无效或线性约束已证实不可行时抛出 ValueError。
+求解或复核失败时抛出 RuntimeError，此时不能断言约束无解。目标权重在扣费前合计为 1，未模拟整手、现金预留或实际成交。
+按相同价格估值后，用 `rebalance_report(request, target, observed, realized_cost=fees_over_nav)`
+比较暴露、成本估计和约束违反量（绝对容差 1e-7）。未提供实际费用时保留未知。持仓净变化无法反映日内往返交易。
