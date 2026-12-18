@@ -34,3 +34,32 @@ The contract does not report equality-constraint rank or solution uniqueness. Ra
 ## Adding a backend
 
 Keep adapters behind the common request/result contract. A new backend should record its solver and version, pass fixed scenario tests, return validated weights and diagnostics, and leave the native backends usable when an optional dependency is unavailable. No third-party optimizer adapter is currently registered in this module.
+
+## Constrained rebalancing
+
+Use `quant_platform.portfolio.constrained_rebalance` for small, dense, single-period
+long-only research problems. Create a `RebalanceRequest(assets, covariance, risk_aversion)`.
+Index the assets table by the union of holdings, candidates and benchmark names.
+Align both covariance axes and every input exactly. Supply these decimal columns.
+
+- `current` includes unsold positions and may sum to less than one. `benchmark` sums to one.
+- `alpha` is a calibrated expected return over the covariance horizon. Use zero for risk-only studies.
+- `lower` and `upper` constrain final weights. For active limits intersect them with benchmark
+  weight plus the allowed deviations.
+- `buy_limit` and `sell_limit` cap changes as fractions of starting NAV. Set both to zero
+  for suspensions. Block purchases of dropped names and cap sales at sellable inventory.
+- `buy_cost` and `sell_cost` are nonnegative rates per unit traded.
+
+`optimize_rebalance(request)` maximizes expected return less linear costs, a
+`turnover_penalty` per unit traded and half risk aversion times variance. Set
+`active_risk=True` for variance relative to the benchmark. `gross_trade_limit` counts
+both buys and sales without halving. `tracking_error_limit` uses the covariance horizon.
+For relative industry or style limits, pair an asset-by-factor `exposures` table with
+`active_bounds` indexed by those factors with lower and upper columns.
+
+The LP checks linear feasibility before SLSQP. Invalid inputs or proven linear infeasibility
+raise ValueError. Solver or verification failure raises RuntimeError and does not establish
+infeasibility. Targets sum to one before fees. No lot rounding, cash reserve or fills are modeled.
+Use `rebalance_report(request, target, observed, realized_cost=fees_over_nav)` at common
+marks to compare exposures, forecast costs and violations (absolute tolerance 1e-7).
+Actual fees remain unknown when omitted. Observed net weight changes cannot capture round trips.
