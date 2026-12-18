@@ -181,7 +181,10 @@ def run_daily(
     require_completed_valuation: bool = False,
     allow_initial_cash_bootstrap: bool = False,
     planning_failure_policy: str = "raise",
+    retain_daily_positions: bool = False,
 ):
+    if type(retain_daily_positions) is not bool:
+        raise ValueError("retain_daily_positions must be bool")
     if (
         decision_policy is None
         and decision_universe is None
@@ -189,9 +192,15 @@ def run_daily(
         and require_completed_valuation is False
         and allow_initial_cash_bootstrap is False
         and planning_failure_policy == "raise"
+        and retain_daily_positions is False
     ):
         result = _run_daily(request)
     else:
+        runtime_options: dict[str, Any] = {}
+        if retain_daily_positions:
+            runtime_options["retain_daily_positions"] = True
+        if planning_failure_policy != "raise":
+            runtime_options["planning_failure_policy"] = planning_failure_policy
         result = _run_daily(
             request,
             decision_policy=decision_policy,
@@ -199,11 +208,7 @@ def run_daily(
             decision_profile=decision_profile,
             require_completed_valuation=require_completed_valuation,
             allow_initial_cash_bootstrap=allow_initial_cash_bootstrap,
-            **(
-                {"planning_failure_policy": planning_failure_policy}
-                if planning_failure_policy != "raise"
-                else {}
-            ),
+            **runtime_options,
         )
     if isinstance(result, ExecutionAdjustedNavResult):
         return restore_daily_research(result, trading_days_per_year)

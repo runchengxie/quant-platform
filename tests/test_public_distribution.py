@@ -8,7 +8,7 @@ from packaging.markers import Marker
 from packaging.version import Version
 
 ROOT = Path(__file__).resolve().parents[1]
-SDK_REVISION = "dfdb095a3928d9458e4582f5bfa58275c4d13d00"
+SDK_REVISION = "63923d940622c2a6f4536050e2f8af892570f129"
 SDK_REPOSITORY = "https://github.com/runchengxie/quant-backtest-engine.git"
 SDK_DEPENDENCY = (
     f"quant-backtest-engine-client @ git+{SDK_REPOSITORY}@{SDK_REVISION}"
