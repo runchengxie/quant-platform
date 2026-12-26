@@ -135,3 +135,16 @@ def test_lock_preserves_current_pandas_in_supported_python_modes(python_version:
     ]
     assert len(selected) == 1
     assert Version(selected[0]) >= Version("3.0.5")
+
+
+@pytest.mark.parametrize(
+    "filename",
+    [
+        "README.md",
+        "README.zh-CN.md",
+        "packages/microstructure/rust/README.md",
+        "packages/microstructure/rust/README.zh-CN.md",
+    ],
+)
+def test_platform_readmes_identify_locked_engine_revision(filename: str) -> None:
+    assert SDK_REVISION in (ROOT / filename).read_text(encoding="utf-8")

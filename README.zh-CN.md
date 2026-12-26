@@ -2,13 +2,9 @@
 
 [English README](README.md)
 
-Platform 0.3.0 支持 Python 3.12 和 3.13，使用已合并提交 `3e0514ee127fbf00ad4f627d72f91349df4a121f` 的 Engine Core 0.3.0 和 SDK 0.3.0。两者固定到同一 VCS 提交，无需发布到 PyPI。日频执行、诊断腿和区间核算、分钟执行、纸面账户、资源预留、执行规划及确定性撮合、回放和冲击估计由 Engine 维护。兼容模块导出相同的 Core 对象。待成交分配适配器保留 Platform 的完整稀疏风险校验和原优化结果。OSQP、统计风险、研究校准、`pool_sleeves`、目标构建、研究统计、发布和模型训练仍由 Platform 维护。别名至少保留两个次版本周期，并等待所有登记的受支持使用方迁移完成。
-
-
-
 `quant-platform` 是可复用的量化研究框架，提供回测、组合构造、风险分析、执行模拟和公共研究产物契约。它面向研究代码与工具开发，不保存真实策略数据、专有特征、凭证或研究结论。
 
-本项目属于 Quant Research 项目系列，与同系列的数据平台、研究控制面、回测运行时和报告交付项目各自独立维护、按接口协作。
+Platform 0.3.0 支持 Python 3.12 和 3.13，使用已合并提交 `63923d940622c2a6f4536050e2f8af892570f129` 的 Engine Core 0.3.0 和 SDK 0.3.0。两者固定到同一 VCS 提交，无需发布到 PyPI。日频执行、诊断腿和区间核算、分钟执行、纸面账户、资源预留、执行规划及确定性撮合、回放和冲击估计由 Engine 维护。兼容模块导出相同的 Core 对象。待成交分配适配器保留 Platform 的完整稀疏风险校验和原优化结果。OSQP、统计风险、研究校准、`pool_sleeves`、目标构建、研究统计、发布和模型训练仍由 Platform 维护。别名至少保留两个次版本周期，并等待所有登记的受支持使用方迁移完成。
 
 [在线文档](https://runchengxie.github.io/quant-platform/)
 
@@ -22,7 +18,7 @@ Platform 0.3.0 支持 Python 3.12 和 3.13，使用已合并提交 `3e0514ee127f
 uv sync --locked --all-groups
 ```
 
-安装后可以直接运行[第一个回测示例](docs/getting-started/first-backtest.md)。示例使用合成数据，不需要真实行情或数据供应商凭证。
+安装后可以直接运行[第一个回测示例](docs/getting-started/first-backtest.zh-CN.md)。示例使用合成数据，不需要真实行情或数据供应商凭证。
 
 ## 接下来读什么
 
@@ -31,7 +27,7 @@ uv sync --locked --all-groups
 - 按[第一个回测](docs/getting-started/first-backtest.zh-CN.md)运行合成示例
 - 用[结果说明](docs/getting-started/understanding-results.zh-CN.md)核对输出
 - Alpha 模块边界见[后端说明](docs/alpha/concepts/framework-backends.md)
-- [执行模拟指南](docs/guides/execution-simulation.md)和[AFML 仓位与风险](docs/concepts/afml-sizing-and-risk.md)
+- [执行模拟指南](docs/guides/execution-simulation.md)
 - 更多接口、契约和开发说明见[文档总览](docs/README.zh-CN.md)
 
 ## 项目边界
