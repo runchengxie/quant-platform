@@ -4,9 +4,7 @@
 
 [中文 README](README.zh-CN.md) · [English language policy](docs/LANGUAGE_POLICY.md) · [中文语言政策](docs/LANGUAGE_POLICY.zh-CN.md)
 
-Platform 0.3.0 supports Python 3.12 and 3.13 with Engine Core 0.3.0 and SDK 0.3.0 at merged revision `3e0514ee127fbf00ad4f627d72f91349df4a121f`. Core and SDK use the same exact VCS pin; no PyPI publication is required. Engine owns daily execution, diagnostic leg/period accounting, minute execution, paper accounts, reservations, execution planning and deterministic matching/replay/impact. Compatibility modules expose the identical Core objects; the pending adapter preserves Platform's full sparse validation and actual optimizer result. OSQP, statistical risk, research calibration, `pool_sleeves`, target construction, research statistics, publication and model training remain Platform responsibilities. Aliases stay for at least two minor-release cycles and until all recorded supported consumers migrate.
-
-
+Platform 0.3.0 supports Python 3.12 and 3.13 with Engine Core 0.3.0 and SDK 0.3.0 at merged revision `63923d940622c2a6f4536050e2f8af892570f129`. Core and SDK use the same exact VCS pin; no PyPI publication is required. Engine owns daily execution, diagnostic leg/period accounting, minute execution, paper accounts, reservations, execution planning and deterministic matching/replay/impact. Compatibility modules expose the identical Core objects; the pending adapter preserves Platform's full sparse validation and actual optimizer result. OSQP, statistical risk, research calibration, `pool_sleeves`, target construction, research statistics, publication and model training remain Platform responsibilities. Aliases stay for at least two minor-release cycles and until all recorded supported consumers migrate.
 
 [Online documentation](https://runchengxie.github.io/quant-platform/)
 
@@ -26,15 +24,13 @@ Then run the [first backtest example](docs/getting-started/first-backtest.md). I
 - [Installation and environments](docs/getting-started/installation.md)
 - [First backtest](docs/getting-started/first-backtest.md)
 - [Understanding results](docs/getting-started/understanding-results.md)
-- [Framework backends](docs/alpha/concepts/framework-backends.md)
-- [Execution simulation](docs/guides/execution-simulation.md)
+- [Alpha module boundary and framework backends](docs/alpha/concepts/framework-backends.en-US.md)
+- [Execution simulation](docs/guides/execution-simulation.en.md)
 - [Documentation index](docs/README.md)
 
 ## Project boundary
 
 This repository maintains strategy-agnostic quantitative mechanisms. Strategy assumptions, proprietary features, and promotion rules belong to the private research layer. Market data production belongs to [quant-market-data-platform](https://github.com/runchengxie/quant-market-data-platform), strategy-specific research belongs to private `quant-research`, and persistent execution of submitted jobs belongs to [quant-backtest-runtime](https://github.com/runchengxie/quant-backtest-runtime).
-
-The Alpha module boundary is documented in [framework backends](docs/alpha/concepts/framework-backends.md).
 
 The existing `portfolio_backtester` Python import namespace remains for compatibility.
 
