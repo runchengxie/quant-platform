@@ -2,7 +2,7 @@
 
 语言：简体中文 · [English](accounting-execution-roadmap.en.md)
 
-截至 2026-10-16：订单级公司行动账本和按生效日期匹配费率的通用机制已实现，并有合成回归覆盖。它们不提供经核实的历史公司行动输入或市场费率。仍待推进的是有来源的历史事件与费率覆盖、临时/永久冲击和机会成本等校准，以及执行价与估值价的前视检查和最低佣金与资金缩放的组合验证。
+2026-12-28 核对。Platform 负责目标与结果适配，[锁定版本](https://github.com/runchengxie/quant-platform/blob/main/uv.lock)的 Engine Core（`63923d94`）负责日频记账。下文财务源码路径以 Engine 的 `packages/core/src/quant_backtest_core/daily/` 为起点。公司行动、分期费率和最低佣金下的资金缩放已有合成回归。历史输入覆盖、冲击校准和成交与估值时点的前视检查仍待核实。
 
 ## 长期约束
 
@@ -44,7 +44,7 @@
 
 ## 第二阶段：共享每日账本
 
-状态：已完成（可选 ledger 模式，默认关闭以保旧契约）。已落地独立的订单级账本引擎 `execution_sim/`，`core.py` 真实产出 `orders` 与 `fills`，并已接入 `run_position_backtest`（`_evaluation_positions.py` 把 `sim_result.orders/fills/daily` 写入 `execution_sim_*` 字段，`simulate_ideal_daily_nav` 也已实现）。同时新增了 `to_unified_ledger()` 适配方法，把执行引擎的 `daily/orders/fills` 规范映射为路线图定义的八个统一账本字段：`targets`、`orders`、`fills`、`daily_positions`、`daily_cash`、`daily_nav`、`cost_breakdown`、`turnover_breakdown`。两项原本规划、尚未完成的内容现已通过可选 ledger 开关接入，具体如下。
+状态：已完成（可选 ledger 模式，默认关闭以保旧契约）。已落地独立的订单级账本引擎 `execution_sim/`，`core.py` 真实产出 `orders` 与 `fills`，并已接入 `run_position_backtest`（将 `sim_result.orders/fills/daily` 写入 `execution_sim_*` 字段，`simulate_ideal_daily_nav` 也已实现）。同时新增了 `to_unified_ledger()` 适配方法，把执行引擎的 `daily/orders/fills` 规范映射为路线图定义的八个统一账本字段：`targets`、`orders`、`fills`、`daily_positions`、`daily_cash`、`daily_nav`、`cost_breakdown`、`turnover_breakdown`。两项原本规划、尚未完成的内容现已通过可选 ledger 开关接入，具体如下。
 
 - 旧 `native` 周期回放后端保留历史契约（默认 `orders/fills/daily_ledger` 仍声明为 `not_available`）。新增可选 `ledger` 开关（`NativePositionReplayRequest.ledger`），开启时调用 `execution_sim` 的 `simulate_execution_adjusted_nav`，把 `orders/fills/daily_ledger` 填入 `CanonicalBacktestResult` 并翻转对应 `capabilities`（含 `order_id`、`fill_id`，满足框架中立账本契约）。默认关闭，固定对照测试不受影响。
 - `backtest_topk`（api.py）保留原有的 `ExecutionModel` facade 与五元素返回契约。新增可选 `ledger` 开关，开启时复用引擎累积的每期目标权重（`target_weights`），通过 `simulate_ideal_daily_nav` 产出统一账本，并在返回包末尾追加 `UnifiedLedger` 元素。默认关闭，旧签名与固定场景差分不受影响。
@@ -77,11 +77,11 @@
 
 已完成（执行路径已真实拆分，8 个互不重复子项全部接入。无模型的子项用 0 占位）。
 
-`CostBreakdown`（`packages/platform/src/portfolio_backtester/types.py`）包含 8 个互不重复的子项：佣金、印花税、过户费、价差成本、临时冲击、永久冲击、机会成本、融资成本。聚合关系保持为 `fee_cost = 佣金 + 印花税 + 过户费`，`slippage_cost = 价差成本 + 临时冲击 + 永久冲击 + 机会成本 + 融资成本`，`total_cost = fee_cost + slippage_cost`（即 8 个子项之和）。原有 `fee_cost`/`slippage_cost`/`total_cost` 语义与 `to_dict` 全部保留。`from_components` 在有分项数据时构造，`to_unified_ledger()` 的 `cost_breakdown` 现在输出各子项，并额外给出 `fee_cost`/`slippage_cost`/`transaction_cost` 聚合列。
+`CostBreakdown`（`types.py`）包含 8 个互不重复的子项：佣金、印花税、过户费、价差成本、临时冲击、永久冲击、机会成本、融资成本。聚合关系保持为 `fee_cost = 佣金 + 印花税 + 过户费`，`slippage_cost = 价差成本 + 临时冲击 + 永久冲击 + 机会成本 + 融资成本`，`total_cost = fee_cost + slippage_cost`（即 8 个子项之和）。原有 `fee_cost`/`slippage_cost`/`total_cost` 语义与 `to_dict` 全部保留。`from_components` 在有分项数据时构造，`to_unified_ledger()` 的 `cost_breakdown` 现在输出各子项，并额外给出 `fee_cost`/`slippage_cost`/`transaction_cost` 聚合列。
 
 ### 执行路径真实接入（本阶段落地）
 
-- `DetailedTradeFeeModel`（`packages/platform/src/portfolio_backtester/_execution_models.py`）新增 `notional_cost_breakdown(notional, side)`，按 A 股口径返回 `commission`/`stamp_tax`/`transfer_fee`/`spread_cost` 四项，且四项之和恒等于 `notional_cost`（守恒）。
+- `DetailedTradeFeeModel`（`_execution_models.py`）新增 `notional_cost_breakdown(notional, side)`，按 A 股口径返回 `commission`/`stamp_tax`/`transfer_fee`/`spread_cost` 四项，且四项之和恒等于 `notional_cost`（守恒）。
 - 执行引擎的每笔成交成本由单值 `_trade_fee` 改为返回 `CostBreakdown`：`orders_ideal.py`、`orders_nav.py` 的 ideal/adjusted-nav 路径均按子项累加，并通过 `_record_nav_fill` 把子项写入 `fills` 的 `cost_*` 列。每日 `daily` 行也带 `cost_*` 子项。
 - `UnifiedLedger.to_unified_ledger()`（`execution_sim/results.py`）的 `cost_breakdown` 改为按买卖方向聚合并填入子项，再派生 `fee_cost`/`slippage_cost`/`transaction_cost`，保证 8 子项之和 == 旧 `fee_cost + slippage_cost` == 旧 `transaction_cost`。
 
@@ -92,7 +92,7 @@
 
 最低佣金需要明确计费单位。默认建议按股票、买卖方向和交易日分别计费，同时允许券商专用规则覆盖。
 
-现金缩放与最低佣金的非线性组合已用合成成交验证：账户资金为 1,005.01 元时，100 股成交支付 5 元最低佣金和 0.01 元过户费。账户资金为 500,000 元时，499,000 元成交按费率支付 99.80 元佣金和 4.99 元过户费。两种规模均保留整手约束，成交后现金不为负。这只验证调用方提供的费率下的现金预算和最低佣金切换，不证明历史费率来源或校准准确。
+`tests/test_dated_execution_fees.py` 已验证现金缩放与最低佣金的非线性组合。账户资金为 1,005.01 元时，100 股成交支付 5 元最低佣金和 0.01 元过户费。账户资金为 500,000 元时，499,000 元成交按费率支付 99.80 元佣金和 4.99 元过户费。两种规模均保留整手约束，成交后现金不为负。这只验证调用方提供的费率下的现金预算和最低佣金切换，不证明历史费率来源或校准准确。
 
 ## 第四阶段：市场规则与时间戳
 
@@ -164,7 +164,7 @@ concentration 默认计入报告（无开关），满足按默认计入的可见
 
 ## 外部后端评审原则
 
-当前没有外部后端适配器。Qlib 与 LEAN 的历史候选没有进入 `main`，LEAN 只保留架构参考用途。Backtrader 仍处于规划阶段。vn.py 属于本仓库范围外。
+这里讨论 Platform 周期回放注册表。Engine 单独提供 NautilusTrader 集成。Qlib 与 LEAN 的历史候选没有进入 `main`，LEAN 只保留架构参考用途。Backtrader 仍处于规划阶段。vn.py 属于本仓库范围外。
 
 未来的 Backtrader 适配器需要保持可删除，并通过规范化结果转换进入现有后端协议。`native.position_replay` 在对照证据被接受前保持权威实现。
 
