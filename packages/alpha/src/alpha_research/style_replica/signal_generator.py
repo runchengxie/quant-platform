@@ -165,6 +165,31 @@ def _compute_signal_scores(
         market_returns=market_returns,
         industry_map=industry_series,
     )
+    # The rankers place missing factors last. An as-yet unobserved symbol
+    # must not change the denominator or the tie ranks on earlier dates.
+    if price_panel.iloc[0].notna().all():
+        return _rank_scores(factors)
+
+    seen = price_panel.notna().cummax()
+    blocks = []
+    # Seen sets only grow, so an equal count means the same set of columns.
+    # Compute rolling factors once and slice only the cross-sectional step.
+    for count, block in seen.groupby(seen.sum(axis=1), sort=False):
+        if not count:
+            continue
+        symbols = block.columns[block.iloc[0]]
+        observed = {
+            key: frame.reindex(index=block.index, columns=symbols)
+            for key, frame in factors.items()
+            if not frame.empty
+        }
+        blocks.append(_rank_scores(observed))
+    if not blocks:
+        return pd.DataFrame(columns=pd.Index(["signal_date", "symbol", "score_a", "score_b"]))
+    return pd.concat(blocks, ignore_index=True)
+
+
+def _rank_scores(factors: dict[str, pd.DataFrame]) -> pd.DataFrame:
     long_a = _wide_to_long(compute_score_a(factors), value_col="score_a")
     long_b = _wide_to_long(compute_score_b(factors), value_col="score_b")
     return long_a.merge(long_b, on=["signal_date", "symbol"], how="outer")
