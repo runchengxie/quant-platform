@@ -37,9 +37,11 @@ result = compose_factors(panel, spec)
 | `covariance` | Solve a shrunk input correlation system against mean Rank IC, clip negative coefficients and normalize. This is a constrained heuristic, not a maximum-IR optimizer. |
 | `pca` | Fit historical feature PCA; average the requested components after orienting each largest absolute loading positive. No return supervision or claim of Alpha optimality. |
 | `ridge` / `pls` | Fit historical return regression. `regularization` is Ridge alpha; `n_components` controls PLS/PCA. |
-| `lightgbm` | Optional bounded deterministic tree regressor; model search remains Research-owned. Install `quant-platform[composition-ml]`. |
+| `xgboost` | Optional bounded deterministic tree regressor; model search remains Research-owned. Install `quant-platform[composition-ml]`. |
 
-Ridge, PLS and PCA require the existing `ml` extra or `composition-ml`. LightGBM uses 50 trees, 7 leaves, depth 3, minimum 5 rows per leaf, learning rate 0.05, L2 `regularization`, seed 0 and one worker. These fixed defaults are part of this implementation's provenance, not tuned strategy advice.
+Ridge, PLS and PCA require the existing `ml` extra or `composition-ml`. XGBoost uses squared error, histogram trees, 50 rounds, at most 7 leaves, depth 3, minimum child weight 5, learning rate 0.05, L2 `regularization`, seed 0 and one worker.
+
+The former `lightgbm` method is retired. Historical configurations fail explicitly. Keep the original revision and environment for historical provenance. Register a separate experiment and fit a new model for `xgboost`. Scores and rankings can change. The optional Qlib integration still depends on LightGBM transitively.
 
 ## Preprocessing and missingness
 

@@ -43,31 +43,32 @@ def fit_predict(
             model = PLSRegression(n_components=spec.n_components, scale=False)
         else:
             try:
-                from lightgbm import LGBMRegressor
+                from xgboost import XGBRegressor
             except ImportError as exc:
                 raise ImportError(
-                    "lightgbm composition requires quant-platform[composition-ml]"
+                    "xgboost composition requires quant-platform[composition-ml]"
                 ) from exc
             # Deliberately bounded defaults; hyperparameter search is Research-owned.
-            model = LGBMRegressor(
+            model = XGBRegressor(
+                objective="reg:squarederror",
+                tree_method="hist",
                 n_estimators=50,
-                num_leaves=7,
+                max_leaves=7,
                 max_depth=3,
-                min_child_samples=5,
+                min_child_weight=5,
                 learning_rate=0.05,
                 reg_lambda=spec.regularization,
                 n_jobs=1,
                 random_state=0,
-                deterministic=True,
-                force_col_wise=True,
-                verbosity=-1,
+                verbosity=0,
             )
-        model.fit(train, target)
-        scores = np.asarray(model.predict(predict)).reshape(-1)
+        # XGBoost reserves some characters in feature names. The composer already
+        # aligns the columns by alias, so pass ordered arrays for this backend.
+        is_tree = spec.method == "xgboost"
+        model.fit(train.to_numpy() if is_tree else train, target)
+        scores = np.asarray(model.predict(predict.to_numpy() if is_tree else predict)).reshape(-1)
         coefficients = (
-            np.asarray(model.coef_).reshape(-1)
-            if spec.method != "lightgbm"
-            else np.full(train.shape[1], np.nan)
+            np.asarray(model.coef_).reshape(-1) if not is_tree else np.full(train.shape[1], np.nan)
         )
         state = model
     digest = hashlib.sha256(pickle.dumps(state, protocol=5)).hexdigest()
