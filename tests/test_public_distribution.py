@@ -74,8 +74,11 @@ def test_distribution_declares_public_registry_and_immutable_provider_dependenci
         "xgboost>=1.7",
     ]
     assert project["project"]["optional-dependencies"]["engine"] == [SDK_DEPENDENCY]
+    assert project["project"]["optional-dependencies"]["composition-ml"] == [
+        "scikit-learn>=1.9.0",
+        "xgboost>=1.7",
+    ]
     assert dev_dependencies == [
-        "lightgbm>=4.6,<5",
         SDK_DEPENDENCY,
         "maturin>=1,<2",
         "pandas-ta>=0.3.14b0",
