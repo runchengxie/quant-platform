@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12, <3.14"
 resolution-markers = [
     "sys_platform == 'win32'",
@@ -3241,8 +3241,8 @@ dependencies = [
 
 [package.optional-dependencies]
 composition-ml = [
-    { name = "lightgbm" },
     { name = "scikit-learn" },
+    { name = "xgboost" },
 ]
 dev = [
     { name = "jsonschema" },
@@ -3278,7 +3278,6 @@ sparse = [
 [package.dev-dependencies]
 dev = [
     { name = "jsonschema" },
-    { name = "lightgbm" },
     { name = "maturin" },
     { name = "pandas-ta" },
     { name = "polars" },
@@ -3305,7 +3304,6 @@ test = [
 requires-dist = [
     { name = "duckdb", specifier = ">=1.2" },
     { name = "jsonschema", marker = "extra == 'dev'", specifier = ">=4.25" },
-    { name = "lightgbm", marker = "extra == 'composition-ml'", specifier = ">=4.6,<5" },
     { name = "numpy", specifier = ">=1.23" },
     { name = "osqp", marker = "extra == 'sparse'", specifier = ">=1.1,<2" },
     { name = "pandas", specifier = ">=2.0" },
@@ -3330,6 +3328,7 @@ requires-dist = [
     { name = "ta", marker = "extra == 'ml'", specifier = ">=0.11,<0.12" },
     { name = "torch", marker = "extra == 'microstructure'", specifier = ">=2.0" },
     { name = "ty", marker = "extra == 'dev'", specifier = "==0.0.86" },
+    { name = "xgboost", marker = "extra == 'composition-ml'", specifier = ">=1.7" },
     { name = "xgboost", marker = "extra == 'dev'", specifier = ">=1.7" },
     { name = "xgboost", marker = "extra == 'ml'", specifier = ">=1.7" },
 ]
@@ -3338,7 +3337,6 @@ provides-extras = ["sparse", "engine", "composition-ml", "ml", "dev", "qlib", "m
 [package.metadata.requires-dev]
 dev = [
     { name = "jsonschema", specifier = ">=4.25" },
-    { name = "lightgbm", specifier = ">=4.6,<5" },
     { name = "maturin", specifier = ">=1,<2" },
     { name = "pandas-ta", specifier = ">=0.3.14b0" },
     { name = "polars", specifier = ">=1.0" },

@@ -390,7 +390,8 @@ def write_signal_artifact(
 
 
 def read_signal_artifact(path: str | Path, *, validate: bool = True) -> pd.DataFrame:
-    signals = pd.read_parquet(Path(path))
+    # Avoid Arrow worker cleanup racing Python shutdown in short-lived readers.
+    signals = pd.read_parquet(Path(path), use_threads=False)
     if validate:
         assert_signal_artifact_frame(signals)
     return signals
