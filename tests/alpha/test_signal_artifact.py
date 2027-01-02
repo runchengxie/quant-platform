@@ -125,3 +125,18 @@ def test_signal_artifact_meta_carries_readable_v2_envelope(tmp_path) -> None:
     )
     assert payload["artifact_type"] == SIGNAL_CONTRACT_NAME
     assert payload["schema_version"] == 1
+
+
+def test_signal_read_finishes_before_interpreter_shutdown(tmp_path, monkeypatch):
+    # Reproduce the triggering read policy deterministically, without relying on
+    # a scheduler-dependent abort during interpreter shutdown.
+    path = tmp_path / "signals.parquet"
+    write_signal_artifact(_scored_frame(), path)
+    read = pd.read_parquet
+
+    def synchronous_read(source, **kwargs):
+        assert kwargs.get("use_threads") is False
+        return read(source, **kwargs)
+
+    monkeypatch.setattr(pd, "read_parquet", synchronous_read)
+    assert len(read_signal_artifact(path)) == 2
