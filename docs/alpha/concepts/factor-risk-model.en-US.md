@@ -45,6 +45,6 @@ The covariance projection uses specific variance, computed by squaring the store
 - Add estimator comparisons and stability diagnostics.
 - Publish risk-model evidence through research artifacts.
 - Integrate an authoritative estimate into `portfolio_backtester` optimization requests.
-- Compare against licensed RQData risk-model outputs when authorized data is available.
+- Compare against licensed risk-model outputs when authorized data is available.
 
 Third-party risk-model objects must remain inside adapters. Promotion evidence must distinguish estimator quality from optimizer quality.
