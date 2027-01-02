@@ -2,7 +2,7 @@
 
 Language: English · [简体中文](accounting-execution-roadmap.md)
 
-Status reviewed 2026-10-16: the generic order-level corporate-action ledger and date-effective fee schedule are implemented with synthetic regression coverage. They do not supply verified historical event or market-fee inputs. Remaining work includes source-checked historical coverage, calibrated impact and opportunity-cost models, execution-versus-valuation timing checks, and validation of minimum commissions under cash scaling.
+Reviewed 2026-12-28. Platform owns targets and result adapters. [Pinned](https://github.com/runchengxie/quant-platform/blob/main/uv.lock) Engine Core (`63923d94`) owns daily accounting. Financial source paths below are relative to Engine’s `packages/core/src/quant_backtest_core/daily/`. Synthetic tests cover corporate actions, dated fees and cash scaling with minimum commissions. Historical input coverage, impact calibration and execution versus valuation timing remain open.
 
 ## Accounting contract
 
@@ -45,7 +45,7 @@ total_cost = fee_cost + slippage_cost
 
 `DetailedTradeFeeModel.notional_cost_breakdown()` currently calculates commission, stamp tax, transfer fee, and spread cost; those four amounts sum to `notional_cost()`. If no detailed fee model is supplied, a configured flat cost is recorded as spread cost. Temporary and permanent impact, opportunity cost, and financing cost remain zero until a model supplies them. These zero values are placeholders, not calibrated estimates.
 
-Minimum commission is nonlinear when an order is split into fills. Its charging unit must be explicit. Before claiming cash conservation, test portfolio-value scaling together with minimum commission and verify that executed buys cannot make cash negative. A per-security, side, and trading-date unit is a possible policy, subject to broker-specific overrides; it is not a universal default established by this repository.
+Minimum commission is nonlinear when an order is split into fills. Its charging unit must be explicit. In `tests/test_dated_execution_fees.py`, cash budgets of 1,005.01 and 500,000 produce commissions of 5 and 99.80 respectively with whole lots and nonnegative cash. A per-security, side, and trading-date unit is a possible policy, subject to broker-specific overrides; it is not a universal default established by this repository.
 
 ### A-share rules and timestamps
 
@@ -53,7 +53,7 @@ Execution rules are opt-in and default off, preserving the fixed comparison scen
 
 If enabled rules require input columns that are absent, execution fails rather than silently proceeding without those rules. A warning records when the simulator runs with all A-share rules disabled.
 
-Fills retain `signal_time`, `decision_time`, `order_time`, `fill_time`, and `valuation_time` in `Asia/Shanghai`. Corporate-action input hooks exist, but real dividend and split adjustments are not yet implemented. Dated fee schedules and more detailed checks separating execution from valuation prices remain open.
+Fills retain `signal_time`, `decision_time`, `order_time`, `fill_time`, and `valuation_time` in `Asia/Shanghai`. The ledger accepts caller-supplied corporate actions and dated fees. Timestamp presence alone cannot exclude look-ahead.
 
 ### Capacity diagnostics
 
@@ -70,12 +70,12 @@ Period metrics are derived from daily NAV. Calendar-year returns compound within
 - Apply real corporate-action values when a verified data source and contract are available.
 - Add calibrated models for temporary and permanent market impact, opportunity cost, and financing cost.
 - Improve checks that distinguish execution prices from valuation prices and detect timing leakage.
-- Validate cash scaling together with per-order minimum commissions.
+- Verify historical fee schedules by source and effective date.
 - Review a Backtrader differential adapter only for a concrete use case. Do not replace the native path on the basis of architectural compatibility alone.
 
 ## Backend status
 
-There is no external backend adapter in the current supported path. LEAN remains an architecture reference, and Qlib/LEAN migration candidates are not part of `main`. Backtrader is a future evaluation candidate; vn.py is outside this repository's scope. `native.position_replay` remains the registered backend until an adapter passes the repository's integration gates and fixed-scenario comparisons.
+Separate the Platform replay registry from Engine’s NautilusTrader integration. LEAN remains an architecture reference, and Qlib/LEAN migration candidates are not part of `main`. Backtrader is a future evaluation candidate; vn.py is outside this repository's scope. `native.position_replay` remains the registered backend until an adapter passes the repository's integration gates and fixed-scenario comparisons.
 
 ## Regression coverage
 
@@ -83,10 +83,10 @@ The optional corporate-action contract accepts caller-supplied events and record
 
 Relevant implementation and tests include:
 
-- Backend capabilities and canonical results are implemented in `packages/platform/src/portfolio_backtester/backends/base.py`; the optional native ledger is in `packages/platform/src/portfolio_backtester/backends/native.py`. Regression tests: `tests/test_ledger_stage2_contract.py`.
-- The unified ledger adapter is in `packages/platform/src/portfolio_backtester/execution_sim/results.py`. Regression tests: `tests/test_execution_ledger.py` and `tests/test_ledger_stage2_contract.py`.
-- Cost breakdown and detailed fee calculation are in `packages/platform/src/portfolio_backtester/types.py` and `packages/platform/src/portfolio_backtester/_execution_models.py`. Regression tests: `tests/test_cost_breakdown.py`.
-- Market-rule configuration is in `packages/platform/src/portfolio_backtester/execution_sim/config.py`. Regression tests: `tests/test_execution_sim_market_rules.py` and `tests/test_execution_corporate_actions.py`.
+- Backend capabilities and canonical results are implemented in `packages/platform/src/quant_platform/_portfolio/backends/base.py`; the optional native ledger is in `packages/platform/src/quant_platform/_portfolio/backends/native.py`. Regression tests: `tests/test_ledger_stage2_contract.py`.
+- The unified ledger adapter is in `execution_sim/results.py`. Regression tests: `tests/test_execution_ledger.py` and `tests/test_ledger_stage2_contract.py`.
+- Cost breakdown and detailed fee calculation are in `types.py` and `_execution_models.py`. Regression tests: `tests/test_cost_breakdown.py`.
+- Market-rule configuration is in `execution_sim/config.py`. Regression tests: `tests/test_execution_sim_market_rules.py` and `tests/test_execution_corporate_actions.py`.
 - Capacity reports: `tests/test_capacity_report_phase5.py`.
 - Yearly metrics and run metadata: `tests/test_run_metadata_phase6.py`.
 

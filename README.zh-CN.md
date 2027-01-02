@@ -6,6 +6,8 @@
 
 Platform 0.3.0 支持 Python 3.12 和 3.13，使用已合并提交 `63923d940622c2a6f4536050e2f8af892570f129` 的 Engine Core 0.3.0 和 SDK 0.3.0。两者固定到同一 VCS 提交，无需发布到 PyPI。日频执行、诊断腿和区间核算、分钟执行、纸面账户、资源预留、执行规划及确定性撮合、回放和冲击估计由 Engine 维护。兼容模块导出相同的 Core 对象。待成交分配适配器保留 Platform 的完整稀疏风险校验和原优化结果。OSQP、统计风险、研究校准、`pool_sleeves`、目标构建、研究统计、发布和模型训练仍由 Platform 维护。别名至少保留两个次版本周期，并等待所有登记的受支持使用方迁移完成。
 
+当前版本见[依赖声明](pyproject.toml)和[锁文件](uv.lock)。`3e0514ee` 对应[停牌策略历史回执](docs/migration/engine-suspension-policy.json)。
+
 [在线文档](https://runchengxie.github.io/quant-platform/)
 
 语言规范见 [English](docs/LANGUAGE_POLICY.md) · [简体中文](docs/LANGUAGE_POLICY.zh-CN.md)
