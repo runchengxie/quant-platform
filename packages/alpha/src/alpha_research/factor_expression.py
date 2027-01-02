@@ -3,92 +3,69 @@
 from __future__ import annotations
 
 import ast
-from collections.abc import Callable, Sequence
+import operator
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, cast
+from typing import Any
 
+import numpy as np
 import pandas as pd
+
+from ._factor_pandas import pandas_call
 
 _MAX_SOURCE_LENGTH = 4096
 _MAX_AST_NODES = 256
 _MAX_AST_DEPTH = 64
 
-_BinaryEvaluator = Callable[[Any, Any], Any]
-_OperatorEvaluator = Callable[[list[Any], pd.DataFrame, Sequence[ast.AST]], Any]
-
 
 @dataclass(frozen=True)
 class _Operator:
     arity: int
-    lookback: Callable[[Sequence[ast.AST]], int]
-    evaluate: _OperatorEvaluator
-    requires_symbol_date_index: bool = False
-    cumulative_lookback: bool = False
+    window: int | None = None
+    grouped: bool = True
+
+    def lookback(self, args: Sequence[ast.AST]) -> int:
+        if self.window is None:
+            return 0
+        return _constant_window(args, self.window)
 
 
 def _constant_window(args: Sequence[ast.AST], position: int) -> int:
     node = args[position]
     if not isinstance(node, ast.Constant) or isinstance(node.value, bool):
         raise ValueError("window must be a positive integer constant")
-    if not isinstance(node.value, int) or node.value <= 0:
+    if not isinstance(node.value, int) or not 1 <= node.value <= 1000000:
         raise ValueError("window must be a positive integer constant")
     return node.value
 
 
-def _no_lookback(args: Sequence[ast.AST]) -> int:
-    return 0
-
-
-def _window_lookback(position: int) -> Callable[[Sequence[ast.AST]], int]:
-    return lambda args: _constant_window(args, position)
-
-
-def _rank(values: list[Any], frame: pd.DataFrame, args: Sequence[ast.AST]) -> pd.Series:
-    return cast(
-        pd.Series, values[0].groupby(level="date", sort=False).rank(method="average", pct=True)
-    )
-
-
-def _delay(values: list[Any], frame: pd.DataFrame, args: Sequence[ast.AST]) -> pd.Series:
-    return cast(
-        pd.Series, values[0].groupby(level="symbol", sort=False).shift(_constant_window(args, 1))
-    )
-
-
-def _returns(values: list[Any], frame: pd.DataFrame, args: Sequence[ast.AST]) -> pd.Series:
-    window = _constant_window(args, 1)
-    delayed = values[0].groupby(level="symbol", sort=False).shift(window)
-    return cast(pd.Series, values[0] / delayed - 1)
-
-
-def _rolling_std(values: list[Any], frame: pd.DataFrame, args: Sequence[ast.AST]) -> pd.Series:
-    window = _constant_window(args, 1)
-    return _grouped_rolling(values[0], window, lambda series: series.std(ddof=1))
-
-
-def _rolling_corr(values: list[Any], frame: pd.DataFrame, args: Sequence[ast.AST]) -> pd.Series:
-    window = _constant_window(args, 2)
-    pair = pd.concat(values[:2], axis=1)
-    result = pd.Series(index=pair.index, dtype="float64")
-    for _, group in pair.groupby(level="symbol", sort=False):
-        result.loc[group.index] = group.iloc[:, 0].rolling(window).corr(group.iloc[:, 1]).to_numpy()
-    return result
-
-
-def _grouped_rolling(series: pd.Series, window: int, operation: Callable[[Any], Any]) -> pd.Series:
-    result = pd.Series(index=series.index, dtype="float64")
-    for _, group in series.groupby(level="symbol", sort=False):
-        result.loc[group.index] = operation(group.rolling(window)).to_numpy()
-    return result
-
-
 def _default_operators() -> dict[str, _Operator]:
     return {
-        "RANK": _Operator(1, _no_lookback, _rank, True),
-        "DELAY": _Operator(2, _window_lookback(1), _delay, True, True),
-        "RETURNS": _Operator(2, _window_lookback(1), _returns, True, True),
-        "STDDEV": _Operator(2, _window_lookback(1), _rolling_std, True, True),
-        "CORRELATION": _Operator(3, _window_lookback(2), _rolling_corr, True, True),
+        **dict.fromkeys(("LOG", "SIGN", "ABS"), _Operator(1, grouped=False)),
+        "POWER": _Operator(2, grouped=False),
+        "WHERE": _Operator(3, grouped=False),
+        **dict.fromkeys(("RANK", "CS_SCALE", "CS_ZSCORE"), _Operator(1)),
+        "CS_NEUTRALIZE": _Operator(2),
+        **dict.fromkeys(
+            (
+                "DELAY",
+                "RETURNS",
+                "STDDEV",
+                "TS_MEAN",
+                "TS_SUM",
+                "TS_MIN",
+                "TS_MAX",
+                "TS_RANK",
+                "TS_SLOPE",
+                "TS_RSQUARE",
+                "TS_RESI",
+                "DECAY_LINEAR",
+            ),
+            _Operator(2, 1),
+        ),
+        "TS_QUANTILE": _Operator(3, 1),
+        "CORRELATION": _Operator(3, 2),
+        "COVARIANCE": _Operator(3, 2),
     }
 
 
@@ -130,13 +107,8 @@ class FactorExpression:
     def operators(self) -> tuple[str, ...]:
         return self._operators
 
-    def evaluate(self, frame: pd.DataFrame) -> pd.Series:
-        if not isinstance(frame, pd.DataFrame):
-            raise TypeError("frame must be a pandas DataFrame")
-        value = _evaluate_node(self._tree.body, frame, self._registry)
-        if not isinstance(value, pd.Series):
-            value = pd.Series(value, index=frame.index)
-        return value.rename("factor")
+    def evaluate(self, frame: pd.DataFrame, *, backend: str = "pandas") -> pd.Series:
+        return evaluate_factors(frame, {"factor": self}, backend=backend)["factor"]
 
 
 def parse_factor(source: str, *, registry: OperatorRegistry | None = None) -> FactorExpression:
@@ -183,6 +155,7 @@ def _validate_node(  # noqa: C901
         isinstance(node, ast.Constant)
         and isinstance(node.value, (int, float))
         and not isinstance(node.value, bool)
+        and abs(node.value) <= 1.7976931348623157e308
     ):
         return 0
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
@@ -191,6 +164,11 @@ def _validate_node(  # noqa: C901
         return max(
             _validate_node(node.left, registry, required, operators),
             _validate_node(node.right, registry, required, operators),
+        )
+    if isinstance(node, ast.Compare) and len(node.ops) == 1 and type(node.ops[0]) in _OPS:
+        return max(
+            _validate_node(n, registry, required, operators)
+            for n in (node.left, node.comparators[0])
         )
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
         if node.keywords or len(node.args) == 0:
@@ -205,9 +183,15 @@ def _validate_node(  # noqa: C901
             default=0,
         )
         own_lookback = operator.lookback(node.args)
-        if operator.cumulative_lookback:
-            return child_lookback + own_lookback
-        return max(child_lookback, own_lookback)
+        if node.func.id == "TS_QUANTILE":
+            q = node.args[2]
+            if (
+                not isinstance(q, ast.Constant)
+                or not isinstance(q.value, (int, float))
+                or not 0 <= q.value <= 1
+            ):
+                raise ValueError("quantile must be a constant in [0,1]")
+        return child_lookback + own_lookback
     raise ValueError(f"unsupported factor expression syntax: {type(node).__name__}")
 
 
@@ -217,6 +201,11 @@ def _validate_index(frame: pd.DataFrame) -> None:
     ):
         raise ValueError("time-series factor operators require a symbol/date MultiIndex")
     index_frame = frame.index.to_frame(index=False)
+    if (
+        index_frame[["symbol", "date"]].isna().any().any()
+        or index_frame.duplicated(["symbol", "date"]).any()
+    ):
+        raise ValueError("unique non-null symbol/date keys required")
     for _, dates in index_frame.groupby("symbol", sort=False)["date"]:
         if not dates.is_monotonic_increasing:
             raise ValueError("time-series factor input must be sorted by date")
@@ -229,30 +218,66 @@ def _ast_depth(node: ast.AST) -> int:
     return 1 + max(_ast_depth(child) for child in children)
 
 
-def _evaluate_node(node: ast.AST, frame: pd.DataFrame, registry: OperatorRegistry) -> Any:
-    if isinstance(node, ast.Name):
-        return frame[node.id]
+_OPS: dict[type, Any] = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
+    ast.Lt: operator.lt,
+    ast.Gt: operator.gt,
+    ast.LtE: operator.le,
+    ast.GtE: operator.ge,
+    ast.Eq: operator.eq,
+    ast.NotEq: operator.ne,
+}
+
+
+def _compute(node: ast.AST, visit: Any, call: Any, literal: Any) -> Any:
     if isinstance(node, ast.Constant):
-        return node.value
+        assert isinstance(node.value, (float, int))
+        return literal(float(node.value))
     if isinstance(node, ast.UnaryOp):
-        value = _evaluate_node(node.operand, frame, registry)
-        if isinstance(node.op, ast.USub):
-            return -value
-        return +value
+        x = visit(node.operand)
+        return -x if isinstance(node.op, ast.USub) else x
+    if isinstance(node, ast.Compare):
+        return _OPS[type(node.ops[0])](visit(node.left), visit(node.comparators[0]))
     if isinstance(node, ast.BinOp):
-        left = _evaluate_node(node.left, frame, registry)
-        right = _evaluate_node(node.right, frame, registry)
-        operations: dict[type[ast.operator], _BinaryEvaluator] = {
-            ast.Add: lambda a, b: a + b,
-            ast.Sub: lambda a, b: a - b,
-            ast.Mult: lambda a, b: a * b,
-            ast.Div: lambda a, b: a / b,
-        }
-        return operations[type(node.op)](left, right)
+        return _OPS[type(node.op)](visit(node.left), visit(node.right))
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
-        operator = registry.get(node.func.id)
-        if operator.requires_symbol_date_index:
-            _validate_index(frame)
-        values = [_evaluate_node(argument, frame, registry) for argument in node.args]
-        return operator.evaluate(values, frame, node.args)
-    raise ValueError(f"unsupported factor expression syntax: {type(node).__name__}")
+        return call(node.func.id, [visit(a) for a in node.args], node.args)
+    raise ValueError("unsupported node")
+
+
+def evaluate_factors(
+    frame: pd.DataFrame, formulas: Mapping[str, str | FactorExpression], *, backend: str = "pandas"
+) -> pd.DataFrame:
+    """Evaluate shared subexpressions once per panel. Columns are numeric."""
+    if not isinstance(frame, pd.DataFrame):
+        raise TypeError("frame must be a pandas DataFrame")
+    parsed = {k: parse_factor(v) if isinstance(v, str) else v for k, v in formulas.items()}
+    if any(f._registry.get(n).grouped for f in parsed.values() for n in f.operators()):
+        _validate_index(frame)
+    columns = list(dict.fromkeys(c for f in parsed.values() for c in f.required_columns()))
+    data = frame[columns].astype("float64").replace([np.inf, -np.inf], np.nan)
+    roots = {k: f._tree.body for k, f in parsed.items()}
+    if backend == "polars":
+        from ._factor_polars import run
+
+        return run(data, roots, _compute)
+    if backend != "pandas":
+        raise ValueError("unknown factor backend")
+    cache: dict[str, Any] = {}
+
+    def visit(node: ast.AST) -> Any:
+        if isinstance(node, ast.Name):
+            return data[node.id]
+        key = ast.dump(node)
+        if key not in cache:
+            result = _compute(node, visit, pandas_call, lambda v: pd.Series(v, index=frame.index))
+            if isinstance(node, ast.Compare):
+                result = result.where(visit(node.left).notna() & visit(node.comparators[0]).notna())
+            cache[key] = result.astype(float).replace([np.inf, -np.inf], np.nan)
+        return cache[key]
+
+    with np.errstate(all="ignore"):
+        return pd.DataFrame({k: visit(n) for k, n in roots.items()}, index=frame.index)
