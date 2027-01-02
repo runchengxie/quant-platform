@@ -82,7 +82,8 @@ def test_missing_st_availability_field_is_rejected() -> None:
 
 
 @pytest.mark.parametrize(
-    "is_st, available_from", [(True, "20250103"), (True, None), (False, "20250103")]
+    "is_st, available_from",
+    [(True, "20250103"), (True, None), (False, "20250103"), (False, "invalid")],
 )
 def test_unknown_or_future_st_availability_fails_closed(is_st, available_from) -> None:
     prices = pd.DataFrame({"A": [10.0]}, index=pd.to_datetime(["2025-01-02"]))

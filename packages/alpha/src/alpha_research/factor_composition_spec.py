@@ -14,7 +14,7 @@ COMPOSITION_SCHEMA = "alpha_research.factor_composition.v1"
 STATIC_METHODS = frozenset(
     {"equal", "weighted", "rank", "hierarchical", "residualized", "interaction", "conditional"}
 )
-FITTED_METHODS = frozenset({"ic", "icir", "covariance", "pca", "ridge", "pls", "lightgbm"})
+FITTED_METHODS = frozenset({"ic", "icir", "covariance", "pca", "ridge", "pls", "xgboost"})
 
 
 def _text(value: object) -> str:
@@ -78,6 +78,11 @@ class FactorCompositionSpec:
         if len(set(aliases)) != len(aliases):
             raise ValueError("input aliases must be unique")
         object.__setattr__(self, "inputs", inputs)
+        if self.method == "lightgbm":
+            raise ValueError(
+                "lightgbm composition is retired. Replay with the original pinned release "
+                "or register a new experiment with method='xgboost'."
+            )
         if self.method not in STATIC_METHODS | FITTED_METHODS:
             raise ValueError("unknown composition method")
         if self.normalization not in {"none", "zscore", "rank"}:
