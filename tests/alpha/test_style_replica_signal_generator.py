@@ -171,3 +171,64 @@ def test_style_replica_write_attaches_readable_v2_envelope(tmp_path, monkeypatch
     assert len(envelope.lineage) == 1
     assert envelope.lineage[0].artifact_id == "signals.parquet"
     assert not canonical.empty
+
+
+def test_later_first_close_cannot_change_prior_eligible_scores_or_ranks() -> None:
+    dates = pd.bdate_range("2020-01-02", periods=128)
+    rng = np.random.default_rng(4100)
+    prices = pd.DataFrame(
+        10 * np.exp(np.cumsum(rng.normal(0, 0.01, (128, 4)), axis=0)),
+        columns=list("ABCD"),
+        index=dates,
+    )
+    prices.loc[dates[:124], "D"] = np.nan
+    status = pd.MultiIndex.from_product(
+        [dates, prices.columns], names=["trade_date", "symbol"]
+    ).to_frame(index=False)
+    status = status.assign(
+        list_date="20180101", is_st=False, st_available_from=None, is_suspended=False
+    )
+    short = signal_generator.generate_daily_signals(
+        prices.iloc[:124, :3], instruments=status[status.trade_date < dates[124]]
+    )
+    full = signal_generator.generate_daily_signals(prices, instruments=status)
+    assert len(short) == 15
+    assert set(full.symbol) == {"A", "B", "C"}
+    prior = full.loc[full.signal_date < dates[124].strftime("%Y%m%d")].reset_index(drop=True)
+    pd.testing.assert_frame_equal(short, prior, check_exact=True)
+
+
+def test_each_cross_section_matches_a_run_with_only_observed_columns() -> None:
+    dates = pd.bdate_range("2023-01-02", periods=8)
+    prices = pd.DataFrame(
+        {
+            "A": [np.nan, 7, 7, 8, 8, 9, 10, 11],
+            "B": [np.nan, 8, 9, 8, np.nan, 7, 6, 7],
+            "C": [np.nan, np.nan, np.nan, 5, 6, 5, 7, 7],
+            "D": [np.nan, np.nan, np.nan, 8, 9, 7, 6, 6],
+            "E": [np.nan] * 8,
+        },
+        index=dates,
+    )
+    market_cap = pd.DataFrame(
+        np.tile([1.0, 3.0, 2.0, 4.0, 0.5], (8, 1)), index=dates, columns=prices.columns
+    )
+    full = signal_generator.generate_daily_signals(prices, market_cap_panel=market_cap)
+    assert len(full) == 24
+    assert not full.eligible_for_live.any()
+    for date in dates[1:]:
+        today = prices.loc[:date].dropna(axis=1, how="all")
+        reference = signal_generator.generate_daily_signals(
+            today, market_cap_panel=market_cap.loc[:date, today.columns]
+        )
+        day = date.strftime("%Y%m%d")
+        pd.testing.assert_frame_equal(
+            full.loc[full.signal_date == day].reset_index(drop=True),
+            reference.loc[reference.signal_date == day].reset_index(drop=True),
+            check_exact=True,
+        )
+
+
+def test_no_observed_closes_produces_no_signals() -> None:
+    prices = pd.DataFrame({"A": [np.nan, np.nan]}, index=pd.bdate_range("2023-01-02", periods=2))
+    assert signal_generator.generate_daily_signals(prices).empty

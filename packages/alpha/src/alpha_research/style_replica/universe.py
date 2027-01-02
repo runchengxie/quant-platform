@@ -59,16 +59,14 @@ def _filter_st_and_newly_listed(
     if df.duplicated("symbol").any():
         raise ValueError("duplicate historical instrument status for symbol/date")
     df["list_date"] = _normalize_trade_dates(df["list_date"])
-    df["st_available_from"] = _normalize_trade_dates(df["st_available_from"])
     cutoff = as_of_date - pd.Timedelta(days=min_listed_days)
     df = df[df["list_date"].notna() & (df["list_date"] <= cutoff)]
-    st = df["is_st"].astype("boolean")
-    availability_unknown = (
-        st.eq(True) & (df["st_available_from"].isna() | df["st_available_from"].gt(as_of_date))
-    ) | (st.eq(False) & df["st_available_from"].notna())
-    st.loc[availability_unknown.fillna(False)] = pd.NA
-    suspended = df["is_suspended"].astype("boolean")
-    df = df.loc[st.eq(False).fillna(False) & suspended.eq(False).fillna(False)]
+    # A non-ST row must carry no ST availability value. Parsing malformed
+    # text as NaT first would incorrectly turn it into an absent value.
+    blank = df["st_available_from"].astype("string").fillna("").str.strip().eq("")
+    ordinary = df["is_st"].astype("boolean").eq(False)
+    trading = df["is_suspended"].astype("boolean").eq(False)
+    df = df.loc[(ordinary & blank & trading).fillna(False)]
     return set(df["symbol"].astype(str).tolist()) if "symbol" in df.columns else set()
 
 
