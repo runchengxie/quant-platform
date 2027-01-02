@@ -31,7 +31,7 @@ def fixture(method):
     return frame, labels, available, config
 
 
-@pytest.mark.parametrize("method", ["ic", "icir", "covariance", "pca", "ridge", "pls"])
+@pytest.mark.parametrize("method", ["ic", "icir", "covariance", "pca", "ridge", "pls", "xgboost"])
 def test_fitted_methods_have_warmup_and_chronological_prefix_invariance(method):
     frame, labels, available, config = fixture(method)
     result = compose_factors(frame, config, labels=labels, label_available_at=available)
@@ -127,9 +127,8 @@ def test_missing_prediction_inputs_remain_missing_and_no_labels_needed_for_pca()
     assert compose_factors(frame, replace(config, method="pca")).scores.notna().any()
 
 
-def test_lightgbm_is_chronological_and_exposes_no_fake_linear_coefficients():
-    pytest.importorskip("lightgbm")
-    frame, labels, available, config = fixture("lightgbm")
+def test_xgboost_is_chronological_and_exposes_no_fake_linear_coefficients():
+    frame, labels, available, config = fixture("xgboost")
     result = compose_factors(frame, config, labels=labels, label_available_at=available)
     assert result.scores.loc["2026-01-08"].notna().all()
     assert result.weights.isna().all().all()
@@ -146,3 +145,8 @@ def test_complex_labels_are_rejected_instead_of_discarded():
         compose_factors(
             frame, config, labels=labels.astype(complex) + 1j, label_available_at=available
         )
+
+
+def test_retired_model_identity_is_never_reinterpreted():
+    with pytest.raises(ValueError, match=r"lightgbm.*retired"):
+        fixture("lightgbm")
